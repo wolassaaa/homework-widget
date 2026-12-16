@@ -5,7 +5,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const sources = [
-  'core/src/classify.js', 'core/src/moodle.js', 'core/src/collect.js', 'core/src/present.js',
+  'core/src/strings.js', 'core/src/classify.js', 'core/src/moodle.js', 'core/src/collect.js', 'core/src/present.js',
   'ipad/src/model.js', 'ipad/src/refresh.js', 'ipad/src/render.js', 'ipad/src/main.js',
 ];
 const { DEFAULT_EXAM_KEYWORDS } = require('../core/src/classify.js');
@@ -45,7 +45,7 @@ function __require(p) {
   return __cache[name].exports;
 }
 await __require('main.js').run({
-  config, Script, Keychain, FileManager, Request, Alert, keywords: EXAM_KEYWORDS,
+  config, Script, Keychain, FileManager, Request, Alert, Device, keywords: EXAM_KEYWORDS,
   W: { ListWidget, Color, Font, LinearGradient, Point, Size },
   sleep: ms => new Promise(resolve => __setTimeout(resolve, ms)),
 });

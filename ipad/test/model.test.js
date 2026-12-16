@@ -49,3 +49,11 @@ test('stale label after an hour, with the date when not today', () => {
 });
 
 test('item without a due date', () => assert.equal(m({ snapshot: snap([item('a', null)]) }).rows[0].remaining, '未定'));
+
+test('English words when the system language is English', () => {
+  const { ENGLISH } = require('../../core/src/strings.js');
+  const r = m({ strings: ENGLISH, snapshot: snap([item('e', 3 * D, 'not_submitted', 'exam'), item('u', 2 * D, 'unknown'), item('n', null)], NOW - 2 * H) });
+  assert.deepEqual(r.rows.map(x => x.meta), ['COMP3015 · Status unknown', 'COMP3015 · Exam', 'COMP3015']);
+  assert.deepEqual(r.rows.map(x => x.remaining), ['2 d', '3 d', 'No date']);
+  assert.equal(r.staleLabel, 'Data from 14:00');
+});

@@ -27,7 +27,7 @@ function unflatten(body) {
   return out;
 }
 
-function scriptable({ token = 'TOKEN-abc', family = 'large', answer, inApp = false, taps = [] } = {}) {
+function scriptable({ token = 'TOKEN-abc', family = 'large', answer, inApp = false, taps = [], language = 'zh-Hans-HK' } = {}) {
   const keys = new Map(token ? [['homework-widget.token', token]] : []);
   const disk = new Map();
   const calls = [];
@@ -65,6 +65,7 @@ function scriptable({ token = 'TOKEN-abc', family = 'large', answer, inApp = fal
     Keychain: { contains: k => keys.has(k), get: k => keys.get(k), set: (k, v) => keys.set(k, v), remove: k => keys.delete(k) },
     FileManager: { local: () => fm },
     Request,
+    Device: { language: () => language.split('-')[0], preferredLanguages: () => [language] },
     Alert: class {
       constructor() { this.fields = []; this.actions = []; }
       addSecureTextField(placeholder) { this.fields.push(placeholder); }
@@ -167,4 +168,13 @@ test('in the app: clear token removes it', async () => {
   const s = scriptable({ inApp: true, taps: [{ choose: 2 }] });
   await s.run();
   assert.equal(s.keys.has('homework-widget.token'), false);
+});
+
+test('follows the system language: English iPad', async () => {
+  const s = scriptable({ language: 'en-HK' });
+  await s.run();
+  const t = texts(s.widget);
+  assert.ok(t.includes('to hand in'));
+  assert.ok(t.includes('5 h'));
+  assert.ok(t.includes('数据库作业 3'), 'course titles stay as Moodle wrote them');
 });

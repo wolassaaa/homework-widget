@@ -52,13 +52,13 @@ $env:JAVA_HOME = "G:\devtools\jdk21"; $env:GRADLE_USER_HOME = "G:\devtools\gradl
 
 ## iPad
 
-- 脚本 `dist\作业.js`，是一个约 30 KB 的单文件，放进免费 App Scriptable 里运行，小组件支持中号、大号、超大号和小号。安装、粘贴令牌、放小组件：见 [docs/iPad安装.md](docs/iPad安装.md)。
+- 脚本 `dist\作业.js`，是一个约 34 KB 的单文件，放进免费 App Scriptable 里运行，小组件支持中号、大号、超大号和小号。安装、粘贴令牌、放小组件：见 [docs/iPad安装.md](docs/iPad安装.md)。
 - `ipad/src`：`model.js`（小组件要显示什么，与安卓同一套规则）、`refresh.js`（令牌存钥匙串、缓存、刷新状态机）、`render.js`（拼出 Scriptable 小组件）、`main.js`（入口：在小组件里刷新并绘制，在 app 里弹出粘贴令牌或刷新的菜单）。
 - `ipad/build.js` 把 `core/src` 和 `ipad/src` 打包成一个文件，并把 `EXAM_KEYWORDS` 放在最上面，方便改。
 
 ```powershell
 cd ipad
-npm test        # 40 个测试，包括在 node 的 vm 里模拟 Scriptable，把打包好的脚本完整跑一遍
+npm test        # 43 个测试，包括在 node 的 vm 里模拟 Scriptable，把打包好的脚本完整跑一遍
 npm run build   # 生成 dist\作业.js
 ```
 

@@ -1,6 +1,7 @@
 'use strict';
 // Builds the Scriptable widget from a widget model. Scriptable's classes come in as `W`, so node tests can record the tree.
 const { isAllowedLink } = require('./model.js');
+const { CHINESE } = require('../../core/src/strings.js');
 
 const C = {
   ink: ['#231A17', '#F3ECE8'], muted: ['#6E625D', '#B5A9A3'],
@@ -15,7 +16,7 @@ const PILL = {
 };
 const ROWS = { medium: 3, large: 7, extraLarge: 12 };
 
-function make(W) {
+function make(W, s) {
   const dyn = ([light, dark], la = 1, da = 1) => W.Color.dynamic(new W.Color(light, la), new W.Color(dark, da));
   const color = name => dyn(C[name]);
   const pillColors = u => {
@@ -70,12 +71,12 @@ function make(W) {
 
   function notice(w, model, family) {
     const [words, col] = {
-      no_token: ['在 Scriptable 里运行本脚本，\n粘贴 Moodle 令牌', 'muted'],
-      token_invalid: ['令牌失效\n在 Scriptable 里运行本脚本重新粘贴', 'red'],
-      all_done: ['都交完了', 'green'],
-      loading: ['正在读取…', 'muted'],
+      no_token: [s.noToken, 'muted'],
+      token_invalid: [s.tokenInvalid, 'red'],
+      all_done: [s.allDone, 'green'],
+      loading: [s.loading, 'muted'],
     }[model.kind];
-    if (family !== 'small') text(w, '作业', { size: 15, weight: 'boldSystemFont' });
+    if (family !== 'small') text(w, s.widgetTitle, { size: 15, weight: 'boldSystemFont' });
     w.addSpacer();
     const line = hstack(w);
     line.addSpacer();
@@ -100,13 +101,13 @@ function make(W) {
     const { bg, fg } = pillColors(first.urgency);
     w.backgroundColor = bg;
     if (isAllowedLink(first.url)) w.url = first.url;
-    text(w, '最近截止', { size: 12, color: fg });
+    text(w, s.dueNext, { size: 12, color: fg });
     text(w, first.remaining, { size: 26, weight: 'boldSystemFont', color: fg, scale: 0.6 });
     w.addSpacer(2);
     text(w, first.title, { size: 14, weight: 'mediumSystemFont', color: fg, lines: 3 });
     w.addSpacer();
     const rest = model.pending - 1;
-    text(w, model.staleLabel || (rest > 0 ? `还有 ${rest} 项没交` : '只剩这一项'), { size: 11, color: fg });
+    text(w, model.staleLabel || (rest > 0 ? s.moreLeft(rest) : s.onlyThisOne), { size: 11, color: fg });
   }
 
   function medium(w, model) {
@@ -115,18 +116,18 @@ function make(W) {
     left.size = new W.Size(118, 0);
     const first = model.rows[0];
     if (isAllowedLink(first.url)) left.url = first.url;
-    text(left, '最近截止', { size: 12, color: 'muted' });
+    text(left, s.dueNext, { size: 12, color: 'muted' });
     text(left, first.remaining, { size: 26, weight: 'boldSystemFont', color: first.urgency === 'red' ? 'red' : 'ink', scale: 0.6 });
     text(left, first.title, { size: 13, weight: 'mediumSystemFont', lines: 2 });
     left.addSpacer();
-    text(left, model.staleLabel || `共 ${model.pending} 项没交`, { size: 11, color: 'muted' });
+    text(left, model.staleLabel || s.totalLeft(model.pending), { size: 11, color: 'muted' });
     body.addSpacer(12);
     const right = vstack(body);
     const shown = model.rows.slice(1, 1 + ROWS.medium);
     rows(right, shown, 5);
     right.addSpacer();
     const more = model.rows.length - 1 - shown.length;
-    if (more > 0) text(right, `还有 ${more} 项`, { size: 11, color: 'muted' });
+    if (more > 0) text(right, s.moreItems(more), { size: 11, color: 'muted' });
   }
 
   function header(w, model) {
@@ -134,7 +135,7 @@ function make(W) {
     h.bottomAlignContent();
     text(h, String(model.pending), { size: 28, weight: 'boldSystemFont', color: 'red' });
     h.addSpacer(4);
-    text(h, '项没交', { size: 15 });
+    text(h, s.toHandIn, { size: 15 });
     if (model.staleLabel) { h.addSpacer(8); text(h, model.staleLabel, { size: 11, color: 'muted' }); }
     h.addSpacer();
   }
@@ -158,7 +159,7 @@ function make(W) {
     }
     w.addSpacer();
     const more = model.rows.length - shown.length;
-    if (more > 0) text(w, `还有 ${more} 项`, { size: 11, color: 'muted' });
+    if (more > 0) text(w, s.moreItems(more), { size: 11, color: 'muted' });
   }
 
   return function render(model, family) {
@@ -174,8 +175,8 @@ function make(W) {
   };
 }
 
-function render(model, family, W) {
-  return make(W)(model, family);
+function render(model, family, W, s = CHINESE) {
+  return make(W, s)(model, family);
 }
 
 module.exports = { render };

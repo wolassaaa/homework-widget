@@ -1,21 +1,23 @@
 'use strict';
 
+const { CHINESE } = require('./strings.js');
+
 const MIN = 60, HOUR = 3600, DAY = 86400;
 
-function formatRemaining(dueAt, now) {
+function formatRemaining(dueAt, now, s = CHINESE) {
   const diff = dueAt - now;
   const abs = Math.abs(diff);
   if (diff < 0) {
-    if (abs < HOUR) return `已过期 ${Math.floor(abs / MIN)} 分钟`;
-    if (abs < DAY) return `已过期 ${Math.floor(abs / HOUR)} 小时`;
-    return `已过期 ${Math.floor(abs / DAY)} 天`;
+    if (abs < HOUR) return s.overdue(s.minutes(Math.floor(abs / MIN)));
+    if (abs < DAY) return s.overdue(s.hours(Math.floor(abs / HOUR)));
+    return s.overdue(s.days(Math.floor(abs / DAY)));
   }
-  if (diff < HOUR) return `${Math.floor(diff / MIN)} 分钟`;
-  if (diff < DAY) return `${Math.floor(diff / HOUR)} 小时`;
+  if (diff < HOUR) return s.minutes(Math.floor(diff / MIN));
+  if (diff < DAY) return s.hours(Math.floor(diff / HOUR));
   const days = Math.floor(diff / DAY);
   const hours = Math.floor((diff % DAY) / HOUR);
-  if (diff < 3 * DAY && hours > 0) return `${days} 天 ${hours} 时`;
-  return `${days} 天`;
+  if (diff < 3 * DAY && hours > 0) return s.daysHours(days, hours);
+  return s.days(days);
 }
 
 const isPending = item => item.status !== 'submitted';
@@ -30,11 +32,11 @@ function urgency(item, now) {
 }
 
 function bucket(dueAt, now, tzOffsetMinutes) {
-  if (dueAt < now) return '已过期';
+  if (dueAt < now) return 'overdue';
   const localDay = t => Math.floor((t + tzOffsetMinutes * MIN) / DAY);
-  if (localDay(dueAt) === localDay(now)) return '今天';
-  if (dueAt - now <= 7 * DAY) return '本周';
-  return '之后';
+  if (localDay(dueAt) === localDay(now)) return 'today';
+  if (dueAt - now <= 7 * DAY) return 'week';
+  return 'later';
 }
 
 const dueKey = item => (item.dueAt === null || item.dueAt === undefined ? Infinity : item.dueAt);

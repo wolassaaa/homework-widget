@@ -4,4 +4,5 @@ module.exports = {
   ...require('./moodle.js'),
   ...require('./collect.js'),
   ...require('./present.js'),
+  ...require('./strings.js'),
 };

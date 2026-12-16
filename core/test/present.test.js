@@ -29,11 +29,11 @@ test('urgency thresholds', () => {
 test('late-evening deadline still counts as today', () => {
   const hk = 480;
   const tenPm = Date.UTC(2026, 11, 16, 14, 0) / 1000;
-  assert.equal(bucket(tenPm + 90 * 60, tenPm, hk), '今天');
+  assert.equal(bucket(tenPm + 90 * 60, tenPm, hk), 'today');
   assert.equal(formatRemaining(tenPm + 90 * 60, tenPm), '1 小时');
-  assert.equal(bucket(tenPm + 3 * H, tenPm, hk), '本周');
-  assert.equal(bucket(tenPm + 8 * D, tenPm, hk), '之后');
-  assert.equal(bucket(tenPm - H, tenPm, hk), '已过期');
+  assert.equal(bucket(tenPm + 3 * H, tenPm, hk), 'week');
+  assert.equal(bucket(tenPm + 8 * D, tenPm, hk), 'later');
+  assert.equal(bucket(tenPm - H, tenPm, hk), 'overdue');
 });
 
 test('sort and group', () => {

@@ -82,3 +82,15 @@ for (const family of ['small', 'medium', 'large', 'extraLarge']) {
     assert.ok(texts(render({ kind: 'loading' }, family, W)).includes('正在读取…'));
   });
 }
+
+test('English: header, footer and notices', () => {
+  const { ENGLISH } = require('../../core/src/strings.js');
+  const t = texts(render(items(10), 'large', W, ENGLISH));
+  assert.ok(t.includes('10') && t.includes('to hand in'));
+  assert.ok(t.includes('3 more'));
+  assert.ok(texts(render(items(4), 'medium', W, ENGLISH)).includes('Due next'));
+  assert.ok(texts(render(items(4), 'small', W, ENGLISH)).includes('3 more to hand in'));
+  assert.ok(texts(render({ kind: 'no_token' }, 'medium', W, ENGLISH)).some(x => x.includes('paste a Moodle token')));
+  assert.ok(texts(render({ kind: 'all_done' }, 'small', W, ENGLISH)).includes('All handed in'));
+  assert.ok(!texts(render(items(10), 'extraLarge', W, ENGLISH)).some(x => /[\u4e00-\u9fff]/.test(x) && !/^作业 \d+$|^\d+ 天$/.test(x)), 'only the test rows themselves may be Chinese');
+});
