@@ -23,7 +23,10 @@ class Node {
   topAlignContent() { this.align = 'top'; }
   bottomAlignContent() { this.align = 'bottom'; }
 }
-class ListWidget extends Node { constructor() { super('widget'); } }
+class ListWidget extends Node {
+  constructor() { super('widget'); }
+  async presentLarge() { this.presented = 'large'; }
+}
 
 function texts(node) {
   const out = [];

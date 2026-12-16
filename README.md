@@ -5,7 +5,7 @@
 | 端 | 状态 | 位置 |
 |---|---|---|
 | Windows | 可用：常驻桌面小窗口 | `win/`（C# WinForms，.NET Framework 4.8） |
-| iPad | 待做（Scriptable，复用 `core/`） | — |
+| iPad | 可用：Scriptable 脚本小组件（待真机验证） | `ipad/`（复用 `core/`，打包成 `dist/作业.js`） |
 | 安卓 | 可用：两个桌面小组件 + 两页 app（待真机验证） | `android/`（Kotlin，Compose + Glance） |
 
 ## Windows
@@ -45,6 +45,18 @@ $env:JAVA_HOME = "D:\jdk21"; $env:GRADLE_USER_HOME = "D:\gradle-home"; $env:ANDR
 这台电脑的内存比较紧，`android/gradle.properties` 把 Gradle 守护进程限制在 1.5 GB，Kotlin 在同一进程里编译。如果构建时提示 "daemon disappeared"，先关掉一些程序再重试。
 
 演示数据：debug 版的设置页底部有"用演示数据"开关（release 版没有），用的是与 JS、C# 共用的测试样本。改了样本后要同步：`node core/test/export-fixtures.js android/core/src/test/resources/fixtures.json`，再把它复制到 `android/app/src/debug/assets/`。
+
+## iPad
+
+- 脚本 `dist\作业.js`，是一个约 30 KB 的单文件，放进免费 App Scriptable 里运行，小组件支持中号、大号、超大号和小号。安装、粘贴令牌、放小组件：见 [docs/iPad安装.md](docs/iPad安装.md)。
+- `ipad/src`：`model.js`（小组件要显示什么，与安卓同一套规则）、`refresh.js`（令牌存钥匙串、缓存、刷新状态机）、`render.js`（拼出 Scriptable 小组件）、`main.js`（入口：在小组件里刷新并绘制，在 app 里弹出粘贴令牌或刷新的菜单）。
+- `ipad/build.js` 把 `core/src` 和 `ipad/src` 打包成一个文件，并把 `EXAM_KEYWORDS` 放在最上面，方便改。
+
+```powershell
+cd ipad
+npm test        # 40 个测试，包括在 node 的 vm 里模拟 Scriptable，把打包好的脚本完整跑一遍
+npm run build   # 生成 dist\作业.js
+```
 
 ## core/（JS）
 
