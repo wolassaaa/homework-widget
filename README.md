@@ -6,7 +6,7 @@
 |---|---|---|
 | Windows | 可用：常驻桌面小窗口 | `win/`（C# WinForms，.NET Framework 4.8） |
 | iPad | 待做（Scriptable，复用 `core/`） | — |
-| 安卓 | 待做（Kotlin + Glance） | — |
+| 安卓 | 可用：两个桌面小组件 + 两页 app（待真机验证） | `android/`（Kotlin，Compose + Glance） |
 
 ## Windows
 
@@ -24,6 +24,27 @@ D:\dotnet-sdk\dotnet.exe build win\HomeworkWidget\HomeworkWidget.csproj -c Relea
 产物：`win\HomeworkWidget\bin\Release\net48\HomeworkWidget.exe` 和 `.exe.config`。
 
 演示模式（不连 Moodle，用测试样本）：Debug 构建后设 `HW_FAKE=1` 再运行；`HW_DATA_DIR` 可指定数据目录。
+
+## 安卓
+
+- 安装包 `dist\HomeworkWidget-0.1.0-android.apk`，约 2.3 MB，只申请联网权限。安装、连接 Moodle、放小组件、荣耀后台设置：见 [docs/安卓安装.md](docs/安卓安装.md)。
+- `android/core`：纯 Kotlin（不依赖 Android），与 C# 版同一套规则：分流、Moodle 只读客户端、抓取合并、倒计时、令牌存储、刷新状态机、学校登录、小组件和列表要显示什么。共 71 个测试。
+- `android/app`：两个 Compose 页面（按科目列表、设置），两个 Glance 小组件（4×2、2×2），用 Android Keystore 加密令牌，WorkManager 每 30 分钟刷新一次。
+- 截图测试：Paparazzi 在电脑上直接渲染两个页面和两个小组件，共 14 张，存放在 `android/app/src/test/snapshots/images`，时间固定，可以用来做回归对比。
+
+工具链都装在 D 盘：JDK 21 `D:\jdk21`（Gradle 和 Paparazzi 用，字节码目标仍是 17）、Android SDK `D:\android-sdk`（编译用 37.1 平台）、Gradle 缓存 `D:\gradle-home`。
+
+```powershell
+cd android
+$env:JAVA_HOME = "D:\jdk21"; $env:GRADLE_USER_HOME = "D:\gradle-home"; $env:ANDROID_USER_HOME = "D:\android-home"
+.\gradlew :core:test                 # 逻辑测试
+.\gradlew :app:verifyPaparazziDebug  # 截图对比（改了界面后用 recordPaparazziDebug 重录，再看图）
+.\gradlew :app:assembleRelease       # 签名的 release APK（签名密钥在 D:\android-keys，不在仓库里）
+```
+
+这台电脑的内存比较紧，`android/gradle.properties` 把 Gradle 守护进程限制在 1.5 GB，Kotlin 在同一进程里编译。如果构建时提示 "daemon disappeared"，先关掉一些程序再重试。
+
+演示数据：debug 版的设置页底部有"用演示数据"开关（release 版没有），用的是与 JS、C# 共用的测试样本。改了样本后要同步：`node core/test/export-fixtures.js android/core/src/test/resources/fixtures.json`，再把它复制到 `android/app/src/debug/assets/`。
 
 ## core/（JS）
 
