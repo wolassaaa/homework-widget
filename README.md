@@ -8,9 +8,13 @@
 | iPad | 可用：Scriptable 脚本小组件（待真机验证） | `ipad/`（复用 `core/`，打包成 `dist/作业.js`） |
 | 安卓 | 可用：两个桌面小组件 + 两页 app（待真机验证） | `android/`（Kotlin，Compose + Glance） |
 
+## 界面语言
+
+三端都跟随系统语言：系统是中文（简体、繁体都算）就显示中文，其他语言一律显示英文。课程名和作业名是 Moodle 上的原文，不翻译。想在 Windows 上临时看另一种语言，可以先设置环境变量 `HW_LANG=en`（或 `zh`）再启动。
+
 ## Windows
 
-- 资源占用（演示数据、空闲时实测）：私有内存约 24–25 MB，单个 80 KB 的 exe，无需另装运行时。对比：同样功能的 Electron 版约 168 MB。
+- 安装包 `dist\HomeworkWidget-0.1.2-win.zip`。资源占用（演示数据、空闲时实测）：私有内存约 24–25 MB，单个约 90 KB 的 exe，无需另装运行时。对比：同样功能的 Electron 版约 168 MB。
 - 连接 Moodle：设置页“用学校账号登录”（和 Academic OS 同一种学校网页登录），或手动粘贴令牌。见 [docs/安装与令牌.md](docs/安装与令牌.md)。
 
 构建与测试（SDK 装在 `G:\devtools\dotnet-sdk`）：
@@ -27,7 +31,7 @@ G:\devtools\dotnet-sdk\dotnet.exe build win\HomeworkWidget\HomeworkWidget.csproj
 
 ## 安卓
 
-- 安装包 `dist\HomeworkWidget-0.1.0-android.apk`，约 2.3 MB，只申请联网权限。安装、连接 Moodle、放小组件、荣耀后台设置：见 [docs/安卓安装.md](docs/安卓安装.md)。
+- 安装包 `dist\HomeworkWidget-0.1.1-android.apk`，约 2.3 MB。权限只有联网，加上后台刷新库 WorkManager 自带的几项（保持唤醒、查网络状态、开机后恢复刷新）。安装、连接 Moodle、放小组件、荣耀后台设置：见 [docs/安卓安装.md](docs/安卓安装.md)。
 - `android/core`：纯 Kotlin（不依赖 Android），与 C# 版同一套规则：分流、Moodle 只读客户端、抓取合并、倒计时、令牌存储、刷新状态机、学校登录、小组件和列表要显示什么。共 71 个测试。
 - `android/app`：两个 Compose 页面（按科目列表、设置），两个 Glance 小组件（4×2、2×2），用 Android Keystore 加密令牌，WorkManager 每 30 分钟刷新一次。
 - 截图测试：Paparazzi 在电脑上直接渲染两个页面和两个小组件，共 14 张，存放在 `android/app/src/test/snapshots/images`，时间固定，可以用来做回归对比。
