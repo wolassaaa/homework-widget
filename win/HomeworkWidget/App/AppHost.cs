@@ -75,6 +75,50 @@ namespace HomeworkWidget.App
             return Refresh();
         }
 
+        private SchoolLoginFlow _loginFlow;
+        public bool LoginPending => _loginFlow != null;
+        public string LoginStatus { get; private set; }
+
+        /// <summary>School login through Moodle's mobile launch page; the person signs in themselves in the browser window.</summary>
+        public async Task BeginSchoolLogin()
+        {
+            if (_loginFlow != null) { if (!DemoMode) SchoolLoginHost.OpenBrowser(_loginFlow.LaunchUrl); return; }
+            var flow = _loginFlow = new SchoolLoginFlow(Site, DemoMode ? "demo-passport" : SchoolLoginFlow.NewPassport(), NowSeconds());
+            LoginStatus = "已打开学校登录窗口。登录完成后浏览器会问要不要打开作业小组件，选“打开”。10 分钟内有效。";
+            StateChanged?.Invoke();
+            try
+            {
+                if (!DemoMode) SchoolLoginHost.RegisterScheme(System.Windows.Forms.Application.ExecutablePath);
+                var receiving = SchoolLoginHost.Receive(TimeSpan.FromSeconds(SchoolLoginFlow.LifetimeSeconds));
+                if (!DemoMode) SchoolLoginHost.OpenBrowser(flow.LaunchUrl);
+                var uri = await receiving;
+                if (uri == null)
+                {
+                    LoginStatus = "10 分钟内没有收到学校的回传，请重新点“用学校账号登录”。";
+                    return;
+                }
+                var token = flow.Complete(uri, NowSeconds());
+                _loginFlow = null;
+                await SetToken(token);
+                LoginStatus = Current.State == "ok" ? "学校账号已连接。"
+                    : Current.State == "token_invalid" ? "学校登录完成，但 Moodle 不接受这个令牌。请再试一次，或改用下面的手动粘贴。"
+                    : "已拿到令牌，但暂时连不上 Moodle，稍后会自动重试。";
+            }
+            catch (SchoolLoginException e)
+            {
+                LoginStatus = e.Code == "invalid_callback" ? "学校回传的内容无法识别，请重试。" : "这次登录已过期，或不是从这里发起的，请重新点“用学校账号登录”。";
+            }
+            catch (Exception)
+            {
+                LoginStatus = "学校登录没有完成，请重试。";
+            }
+            finally
+            {
+                _loginFlow = null;
+                StateChanged?.Invoke();
+            }
+        }
+
         public void SaveSettings(Settings settings, bool refresh)
         {
             _store.SaveSettings(settings);

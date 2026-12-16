@@ -38,6 +38,8 @@ namespace HomeworkWidget.App
         private readonly TextBox _keywords = new TextBox { BorderStyle = BorderStyle.FixedSingle };
         private readonly CheckBox _boot = new CheckBox { Text = "开机自动启动", AutoSize = true };
         private readonly Label _log = new Label { AutoSize = true };
+        private readonly Button _schoolLogin = new Button { Text = "用学校账号登录", AutoSize = true, FlatStyle = FlatStyle.Flat };
+        private readonly Label _loginStatus = new Label { AutoSize = true, Tag = "wrap" };
         private readonly Button _saveToken = new Button { Text = "保存并刷新", AutoSize = true, FlatStyle = FlatStyle.Flat };
         private readonly Button _saveOther = new Button { Text = "保存设置", AutoSize = true, FlatStyle = FlatStyle.Flat };
         private readonly Button _back = new Button { Text = "返回", AutoSize = true, FlatStyle = FlatStyle.Flat };
@@ -135,7 +137,14 @@ namespace HomeworkWidget.App
         private void BuildSettings()
         {
             _settings.Padding = new Padding(P(12), P(2), P(12), P(12));
-            AddLabel("Moodle 令牌", true);
+            AddLabel("连接 Moodle", true);
+            AddLabel("会打开一个单独的 Edge 窗口，你在里面自己登录学校账号。登录完成后浏览器会问要不要打开作业小组件，选“打开”。", false).Tag = "wrap";
+            _schoolLogin.Margin = new Padding(0, P(6), 0, P(3));
+            _settings.Controls.Add(_schoolLogin);
+            _loginStatus.Margin = new Padding(0, P(3), 0, P(3));
+            _labels.Add(_loginStatus);
+            _settings.Controls.Add(_loginStatus);
+            AddLabel("或者手动粘贴令牌", true);
             _settings.Controls.Add(_token);
             AddLabel("在 buelearning.hkbu.edu.hk 点右上角头像 → 偏好设置 → 安全密钥，复制 “Moodle mobile web service” 那一行的密钥。令牌只加密保存在这台电脑上。", false).Tag = "wrap";
             _settings.Controls.Add(_saveToken);
@@ -150,6 +159,12 @@ namespace HomeworkWidget.App
             _settings.Controls.Add(_back);
             Controls.Add(_settings);
 
+            _schoolLogin.Click += async (o, e) =>
+            {
+                _token.Tag = _host.Current.State == "no_token" ? "setup" : null;
+                await _host.BeginSchoolLogin();
+                if (_host.Current.State == "ok" && !_host.LoginPending && _host.LoginStatus == "学校账号已连接。") { _view = "widget"; Invalidate(); }
+            };
             _saveToken.Click += async (o, e) =>
             {
                 if (_token.Text.Trim().Length == 0) { _token.Focus(); return; }
@@ -183,6 +198,9 @@ namespace HomeworkWidget.App
             var log = _host.TokenLog;
             _log.Text = "首次使用：" + Stamp(log.SetAt) + "\n最近成功：" + Stamp(log.LastOkAt) + "\n失效时间：" + (log.InvalidAt.HasValue ? Stamp(log.InvalidAt) : "未失效");
             _back.Visible = _host.Current.State != "no_token";
+            _loginStatus.Text = _host.LoginStatus ?? "";
+            _loginStatus.Visible = !string.IsNullOrEmpty(_host.LoginStatus);
+            _schoolLogin.Text = _host.LoginPending ? "重新打开登录窗口" : "用学校账号登录";
         }
 
         private void ApplyTheme()
@@ -194,8 +212,10 @@ namespace HomeworkWidget.App
             _log.ForeColor = _t.Muted;
             foreach (var box in new[] { _token, _keywords }) { box.BackColor = _t.Card; box.ForeColor = _t.Text; }
             foreach (var b in new[] { _saveToken, _saveOther, _back }) { b.FlatAppearance.BorderColor = _t.Line; b.BackColor = _t.Card; }
-            _saveToken.BackColor = _t.Red == Theme.Light.Red ? _t.Red : Color.FromArgb(0xA3, 0x2D, 0x2D);
-            _saveToken.ForeColor = Color.White;
+            _schoolLogin.FlatAppearance.BorderColor = Color.FromArgb(0xA3, 0x2D, 0x2D);
+            _schoolLogin.BackColor = Color.FromArgb(0xA3, 0x2D, 0x2D);
+            _schoolLogin.ForeColor = Color.White;
+            _loginStatus.ForeColor = _t.Text;
             Invalidate(true);
         }
 

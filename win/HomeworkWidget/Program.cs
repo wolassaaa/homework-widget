@@ -9,8 +9,15 @@ namespace HomeworkWidget
     internal static class Program
     {
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
+            if (args.Length > 0 && SchoolLoginHost.IsCallback(args[0]))
+            {
+                // Launched by the browser with the school login callback: hand it to the running widget, keep nothing.
+                if (!SchoolLoginHost.Send(args[0]))
+                    MessageBox.Show("请先打开作业小组件，在设置里点“用学校账号登录”，再登录一次。", "作业小组件", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             using (var mutex = new Mutex(true, @"Local\HomeworkWidget.SingleInstance", out var created))
             {
                 if (!created) return;
