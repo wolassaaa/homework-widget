@@ -12,19 +12,21 @@ object Present {
     private const val HOUR = 3600L
     private const val DAY = 86400L
 
-    fun formatRemaining(dueAt: Long, now: Long): String {
+    fun formatRemaining(dueAt: Long, now: Long, s: Strings = Strings.CHINESE): String {
         val diff = dueAt - now
         val a = abs(diff)
-        if (diff < 0) return when {
-            a < HOUR -> "已过期 ${a / MIN} 分钟"
-            a < DAY -> "已过期 ${a / HOUR} 小时"
-            else -> "已过期 ${a / DAY} 天"
-        }
-        if (diff < HOUR) return "${diff / MIN} 分钟"
-        if (diff < DAY) return "${diff / HOUR} 小时"
+        if (diff < 0) return s.overdue(
+            when {
+                a < HOUR -> s.minutes(a / MIN)
+                a < DAY -> s.hours(a / HOUR)
+                else -> s.days(a / DAY)
+            },
+        )
+        if (diff < HOUR) return s.minutes(diff / MIN)
+        if (diff < DAY) return s.hours(diff / HOUR)
         val days = diff / DAY
         val hours = diff % DAY / HOUR
-        return if (diff < 3 * DAY && hours > 0) "$days 天 $hours 时" else "$days 天"
+        return if (diff < 3 * DAY && hours > 0) s.daysHours(days, hours) else s.days(days)
     }
 
     fun isPending(i: Item): Boolean = i.status != "submitted"

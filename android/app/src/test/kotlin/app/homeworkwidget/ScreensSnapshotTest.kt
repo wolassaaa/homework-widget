@@ -1,5 +1,6 @@
 package app.homeworkwidget
 
+import app.homeworkwidget.core.Strings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -63,6 +64,17 @@ class ScreensLightTest {
     @Test fun list() = paparazzi.snapshot { Themed { ListScreen(withData, NoActions) } }
     @Test fun listNoToken() = paparazzi.snapshot { Themed { ListScreen(UiState(), NoActions) } }
     @Test fun settings() = paparazzi.snapshot { Themed { SettingsScreen(withData.copy(message = "已保存，正在读取…"), NoActions) } }
+}
+
+private val en = Strings.ENGLISH
+
+/** The app on a phone set to English. */
+class ScreensEnglishTest {
+    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, theme = "android:Theme.Material.Light.NoActionBar")
+
+    @Test fun list() = paparazzi.snapshot { Themed { ListScreen(withData.copy(text = en), NoActions) } }
+    @Test fun listNoToken() = paparazzi.snapshot { Themed { ListScreen(UiState(text = en), NoActions) } }
+    @Test fun settings() = paparazzi.snapshot { Themed { SettingsScreen(withData.copy(text = en, message = en.savedLoading), NoActions) } }
 }
 
 class ScreensDarkTest {

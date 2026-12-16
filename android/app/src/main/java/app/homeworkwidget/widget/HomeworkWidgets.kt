@@ -41,6 +41,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.TextAlign
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import app.homeworkwidget.core.Strings
+import app.homeworkwidget.ui.strings
 import app.homeworkwidget.core.Links
 import app.homeworkwidget.core.WidgetModel
 import app.homeworkwidget.core.WidgetRow
@@ -61,7 +63,7 @@ object HomeworkWidgets {
     /** Read on every composition, so updateAll always shows what the last refresh stored. */
     fun model(context: Context): WidgetModel {
         val store = AppGraph.store(context)
-        return widgetModel(store.getToken() != null, store.loadState(), store.loadSnapshot(), AppGraph.now(), ZoneId.systemDefault())
+        return widgetModel(store.getToken() != null, store.loadState(), store.loadSnapshot(), AppGraph.now(), ZoneId.systemDefault(), context.strings())
     }
 }
 
@@ -135,12 +137,12 @@ private fun ItemRow(row: WidgetRow) {
 /** 4×2 and larger: "N 项没交" and the open items, nearest first (scrolls when taller). */
 class HomeworkWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { ListWidgetContent(context, HomeworkWidgets.model(context)) }
+        provideContent { ListWidgetContent(context, HomeworkWidgets.model(context), context.strings()) }
     }
 }
 
 @Composable
-internal fun ListWidgetContent(context: Context, model: WidgetModel) {
+internal fun ListWidgetContent(context: Context, model: WidgetModel, s: Strings) {
     Column(GlanceModifier.fillMaxSize().background(bg).cornerRadius(24.dp).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(GlanceModifier.defaultWeight().clickable(openApp(context)), verticalAlignment = Alignment.Bottom) {
@@ -148,9 +150,9 @@ internal fun ListWidgetContent(context: Context, model: WidgetModel) {
                 if (count != null) {
                     Text("$count", style = TextStyle(color = red, fontSize = 28.sp, fontWeight = FontWeight.Bold))
                     Spacer(GlanceModifier.width(6.dp))
-                    Text("项没交", modifier = GlanceModifier.padding(bottom = 4.dp), style = TextStyle(color = ink, fontSize = 15.sp))
+                    Text(s.toHandIn, modifier = GlanceModifier.padding(bottom = 4.dp), style = TextStyle(color = ink, fontSize = 15.sp))
                 } else {
-                    Text("作业", style = TextStyle(color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    Text(s.widgetTitle, style = TextStyle(color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
                 }
                 (model as? WidgetModel.Items)?.staleLabel?.let {
                     Spacer(GlanceModifier.width(8.dp))
@@ -158,16 +160,16 @@ internal fun ListWidgetContent(context: Context, model: WidgetModel) {
                 }
             }
             if (model != WidgetModel.NoToken) Image(
-                ImageProvider(R.drawable.ic_refresh), contentDescription = "刷新", colorFilter = ColorFilter.tint(muted),
+                ImageProvider(R.drawable.ic_refresh), contentDescription = s.refresh, colorFilter = ColorFilter.tint(muted),
                 modifier = GlanceModifier.size(32.dp).padding(4.dp).clickable(actionRunCallback<RefreshCallback>()),
             )
         }
         Spacer(GlanceModifier.height(4.dp))
         when (model) {
-            WidgetModel.NoToken -> Message("先在 app 里连接 Moodle", muted, openApp(context, settings = true))
-            WidgetModel.TokenInvalid -> Message("令牌失效，点这里重新登录", red, openApp(context, settings = true))
-            WidgetModel.Loading -> Message("正在读取…", muted, openApp(context))
-            WidgetModel.AllDone -> Message("都交完了", cp(Palette.Green, Palette.GreenOnDark), openApp(context))
+            WidgetModel.NoToken -> Message(s.widgetNoToken, muted, openApp(context, settings = true))
+            WidgetModel.TokenInvalid -> Message(s.widgetTokenInvalid, red, openApp(context, settings = true))
+            WidgetModel.Loading -> Message(s.loading, muted, openApp(context))
+            WidgetModel.AllDone -> Message(s.widgetAllDone, cp(Palette.Green, Palette.GreenOnDark), openApp(context))
             is WidgetModel.Items -> LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 items(model.rows) { ItemRow(it) }
             }
@@ -178,12 +180,12 @@ internal fun ListWidgetContent(context: Context, model: WidgetModel) {
 /** 2×2: only the nearest deadline; the card's colour follows its urgency. */
 class NextDueWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { NextDueContent(context, HomeworkWidgets.model(context)) }
+        provideContent { NextDueContent(context, HomeworkWidgets.model(context), context.strings()) }
     }
 }
 
 @Composable
-internal fun NextDueContent(context: Context, model: WidgetModel) {
+internal fun NextDueContent(context: Context, model: WidgetModel, s: Strings) {
     val first = (model as? WidgetModel.Items)?.rows?.firstOrNull()
     val urgency = first?.urgency ?: "normal"
     val (bgLight, fgLight) = Palette.pill(urgency, false)
@@ -197,10 +199,10 @@ internal fun NextDueContent(context: Context, model: WidgetModel) {
         },
     )) {
         val notice: Pair<String, androidx.glance.unit.ColorProvider>? = when {
-            model == WidgetModel.NoToken -> "先在 app 里连接 Moodle" to muted
-            model == WidgetModel.TokenInvalid -> "令牌失效\n点这里重新登录" to red
-            model == WidgetModel.AllDone -> "都交完了" to cp(Palette.Green, Palette.GreenOnDark)
-            first == null -> "正在读取…" to muted
+            model == WidgetModel.NoToken -> s.widgetNoToken to muted
+            model == WidgetModel.TokenInvalid -> s.widgetTokenInvalidShort to red
+            model == WidgetModel.AllDone -> s.widgetAllDone to cp(Palette.Green, Palette.GreenOnDark)
+            first == null -> s.loading to muted
             else -> null
         }
         when {
@@ -211,13 +213,13 @@ internal fun NextDueContent(context: Context, model: WidgetModel) {
                 )
             }
             first != null -> {
-                Text("最近截止", style = TextStyle(color = fg, fontSize = 13.sp))
+                Text(s.dueNext, style = TextStyle(color = fg, fontSize = 13.sp))
                 Text(first.remaining, style = TextStyle(color = fg, fontSize = 26.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 Text(first.title, style = TextStyle(color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 2)
                 Spacer(GlanceModifier.defaultWeight())
                 val rest = model.pending - 1
                 Text(
-                    model.staleLabel ?: if (rest > 0) "还有 $rest 项没交" else "只剩这一项",
+                    model.staleLabel ?: if (rest > 0) s.moreLeft(rest) else s.onlyThisOne,
                     style = TextStyle(color = fg, fontSize = 12.sp), maxLines = 1,
                 )
             }

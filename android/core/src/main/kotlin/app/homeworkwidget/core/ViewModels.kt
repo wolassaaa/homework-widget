@@ -35,7 +35,7 @@ sealed interface WidgetModel {
 
 private const val STALE_AFTER_SECONDS = 3600L
 
-fun widgetModel(hasToken: Boolean, state: StoredState, snapshot: Snapshot?, now: Long, zone: ZoneId): WidgetModel {
+fun widgetModel(hasToken: Boolean, state: StoredState, snapshot: Snapshot?, now: Long, zone: ZoneId, s: Strings = Strings.CHINESE): WidgetModel {
     if (!hasToken) return WidgetModel.NoToken
     if (state.state == "token_invalid") return WidgetModel.TokenInvalid
     if (snapshot == null) return WidgetModel.Loading
@@ -43,22 +43,22 @@ fun widgetModel(hasToken: Boolean, state: StoredState, snapshot: Snapshot?, now:
     if (pending.isEmpty()) return WidgetModel.AllDone
     val rows = pending.map { i ->
         val extra = when {
-            i.kind == "exam" -> " · 考试"
-            i.status == "unknown" -> " · 状态未知"
+            i.kind == "exam" -> " · " + s.exam
+            i.status == "unknown" -> " · " + s.statusUnknown
             else -> ""
         }
         WidgetRow(
             title = i.title, meta = i.course + extra,
-            remaining = i.dueAt?.let { Present.formatRemaining(it, now) } ?: "未定",
+            remaining = i.dueAt?.let { Present.formatRemaining(it, now, s) } ?: s.noDate,
             urgency = Present.urgency(i, now), kind = i.kind, status = i.status, url = i.url,
         )
     }
-    return WidgetModel.Items(pending.size, rows, staleLabel(snapshot.fetchedAt, now, zone))
+    return WidgetModel.Items(pending.size, rows, staleLabel(snapshot.fetchedAt, now, zone, s))
 }
 
-private fun staleLabel(fetchedAt: Long, now: Long, zone: ZoneId): String? {
+private fun staleLabel(fetchedAt: Long, now: Long, zone: ZoneId, s: Strings): String? {
     if (now - fetchedAt <= STALE_AFTER_SECONDS) return null
     val at = Instant.ofEpochSecond(fetchedAt).atZone(zone)
     val sameDay = at.toLocalDate() == Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
-    return at.format(DateTimeFormatter.ofPattern(if (sameDay) "HH:mm" else "M/d HH:mm")) + " 的数据"
+    return s.dataFrom(at.format(DateTimeFormatter.ofPattern(if (sameDay) "HH:mm" else "M/d HH:mm")))
 }

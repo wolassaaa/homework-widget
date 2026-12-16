@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import app.homeworkwidget.core.CourseGroup
 import app.homeworkwidget.core.Item
 import app.homeworkwidget.core.Present
+import app.homeworkwidget.core.Strings
 import app.homeworkwidget.core.listModel
 import java.time.Instant
 import java.time.ZoneId
@@ -81,20 +82,21 @@ private fun Note(text: String?) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
+    val s = ui.text
     Column(Modifier.fillMaxSize()) {
-        Header("作业", "设置", actions::openSettings)
+        Header(s.appName, s.settings, actions::openSettings)
         val fetched = ui.snapshot?.fetchedAt?.let {
-            Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M/d HH:mm")) + " 读取"
+            s.fetchedAt(Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M/d HH:mm")))
         }
         Note(listOfNotNull(ui.message, fetched).joinToString("  ·  ").ifEmpty { null })
         PullToRefreshBox(isRefreshing = ui.refreshing, onRefresh = actions::refresh, modifier = Modifier.weight(1f)) {
             val groups = listModel(ui.snapshot)
             when {
-                !ui.hasToken -> Empty("还没连接 Moodle", "去设置", actions::openSettings)
-                ui.snapshot == null -> Empty(if (ui.refreshing) "正在读取…" else "还没有数据，下拉刷新", null) {}
-                groups.isEmpty() -> Empty("最近 30 天没有作业", null) {}
+                !ui.hasToken -> Empty(s.notConnected, s.goToSettings, actions::openSettings)
+                ui.snapshot == null -> Empty(if (ui.refreshing) s.loading else s.noDataPull, null) {}
+                groups.isEmpty() -> Empty(s.nothingSoon, null) {}
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(groups, key = { it.course }) { CourseCard(it, ui.now, actions) }
+                    items(groups, key = { it.course }) { CourseCard(it, ui.now, s, actions) }
                 }
             }
         }
@@ -120,7 +122,7 @@ private fun Empty(text: String, button: String?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CourseCard(group: CourseGroup, now: Long, actions: ScreenActions) {
+private fun CourseCard(group: CourseGroup, now: Long, s: Strings, actions: ScreenActions) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -129,18 +131,18 @@ private fun CourseCard(group: CourseGroup, now: Long, actions: ScreenActions) {
                     Text(group.courseName, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
-                    if (group.pending > 0) "${group.pending} 项没交" else "都交了", fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    if (group.pending > 0) s.leftCount(group.pending) else s.allHandedIn, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                     color = if (group.pending > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.height(4.dp))
-            group.items.forEach { ItemRow(it, now, actions) }
+            group.items.forEach { ItemRow(it, now, s, actions) }
         }
     }
 }
 
 @Composable
-private fun ItemRow(item: Item, now: Long, actions: ScreenActions) {
+private fun ItemRow(item: Item, now: Long, s: Strings, actions: ScreenActions) {
     val dark = isSystemInDarkTheme()
     val urgency = Present.urgency(item, now)
     val done = item.status == "submitted"
@@ -159,18 +161,16 @@ private fun ItemRow(item: Item, now: Long, actions: ScreenActions) {
         Column(Modifier.weight(1f)) {
             Text(item.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val meta = when {
-                done -> "已交"
-                item.kind == "exam" -> "考试"
-                item.status == "unknown" -> "交没交：状态未知"
-                item.kind == "quiz" -> "测验"
-                else -> "作业"
+                done -> s.submitted
+                item.status == "unknown" && item.kind != "exam" -> s.statusUnknownLong
+                else -> s.kind(item.kind)
             }
             Text(meta, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(8.dp))
         val (bg, fg) = Palette.pill(urgency, dark)
         Text(
-            item.dueAt?.let { Present.formatRemaining(it, now) } ?: "未定",
+            item.dueAt?.let { Present.formatRemaining(it, now, s) } ?: s.noDate,
             Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
             fontSize = 13.sp, fontWeight = FontWeight.Medium, color = fg, maxLines = 1,
         )
@@ -181,51 +181,52 @@ private fun ItemRow(item: Item, now: Long, actions: ScreenActions) {
 fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
     val token = rememberTextFieldState()
     var keywords by remember(ui.settings.keywords) { mutableStateOf(ui.settings.keywords.joinToString(", ")) }
+    val s = ui.text
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Header("设置", if (ui.hasToken) "完成" else "", if (ui.hasToken) actions::openList else ({}))
+        Header(s.settings, if (ui.hasToken) s.done else "", if (ui.hasToken) actions::openList else ({}))
         Note(ui.message)
-        Section("连接 Moodle") {
-            Text("推荐用学校账号登录：在浏览器里登录学校账号，完成后选“打开作业”。", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+        Section(s.connectHeading) {
+            Text(s.connectHelp, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(12.dp))
             Button(onClick = actions::schoolLogin, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text(if (ui.loginPending) "重新打开登录页" else "用学校账号登录", fontSize = 15.sp)
+                Text(if (ui.loginPending) s.schoolLoginReopen else s.schoolLogin, fontSize = 15.sp)
             }
             Spacer(Modifier.height(16.dp))
-            Text("或者手动粘贴令牌", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            Text(s.pasteHeading, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "电脑上打开 Moodle →右上角头像→偏好设置→安全密钥，复制 “Moodle mobile web service” 那一行。",
+                s.pasteHelp,
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
-            OutlinedSecureTextField(token, Modifier.fillMaxWidth(), placeholder = { Text("粘贴令牌") })
+            OutlinedSecureTextField(token, Modifier.fillMaxWidth(), placeholder = { Text(s.pastePlaceholder) })
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { actions.saveToken(token.text.toString()); token.clearText() }, modifier = Modifier.fillMaxWidth()) { Text("保存并刷新") }
+            OutlinedButton(onClick = { actions.saveToken(token.text.toString()); token.clearText() }, modifier = Modifier.fillMaxWidth()) { Text(s.saveAndRefresh) }
         }
-        Section("考试关键词") {
-            Text("名字里有这些词的算考试，标紫色。用逗号隔开。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Section(s.keywordsHeading) {
+            Text(s.keywordsHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(keywords, { keywords = it }, Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { actions.saveKeywords(keywords) }, modifier = Modifier.fillMaxWidth()) { Text("保存关键词") }
+            OutlinedButton(onClick = { actions.saveKeywords(keywords) }, modifier = Modifier.fillMaxWidth()) { Text(s.saveKeywords) }
         }
-        Section("让小组件按时刷新") {
+        Section(s.backgroundHeading) {
             Text(
-                "荣耀手机会关掉后台的 app。打开下面的页面，把“自启动”和“后台活动”都允许，电池优化选“不允许”。",
+                s.backgroundHelp,
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = actions::openAppSettings, modifier = Modifier.fillMaxWidth()) { Text("打开系统设置") }
+            OutlinedButton(onClick = actions::openAppSettings, modifier = Modifier.fillMaxWidth()) { Text(s.openSystemSettings) }
         }
-        Section("令牌记录") {
+        Section(s.tokenLogHeading) {
             val fmt = { t: Long? -> t?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M/d HH:mm")) } ?: "—" }
             Text(
-                "开始使用 ${fmt(ui.tokenLog.setAt)}　最近成功 ${fmt(ui.tokenLog.lastOkAt)}　失效 ${ui.tokenLog.invalidAt?.let(fmt) ?: "未失效"}",
+                s.tokenLog(fmt(ui.tokenLog.setAt), fmt(ui.tokenLog.lastOkAt), ui.tokenLog.invalidAt?.let(fmt)),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (ui.showDemo) Section("开发用") {
+        if (ui.showDemo) Section(s.developerHeading) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("用演示数据", Modifier.weight(1f), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(s.useDemoData, Modifier.weight(1f), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
                 Switch(ui.settings.demo, actions::setDemo)
             }
         }

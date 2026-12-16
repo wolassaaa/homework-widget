@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">作业</string>
-    <string name="widget_list_name">作业：还剩几项</string>
-    <string name="widget_list_desc">最紧的几项作业、交没交、还有多久</string>
-    <string name="widget_next_name">作业：最近截止</string>
-    <string name="widget_next_desc">离截止最近的一项</string>
+    <string name="app_name">Homework</string>
+    <string name="widget_list_name">Homework: what\'s left</string>
+    <string name="widget_list_desc">Your nearest homework, whether it\'s handed in, and how long is left</string>
+    <string name="widget_next_name">Homework: due next</string>
+    <string name="widget_next_desc">The one due soonest</string>
 </resources>

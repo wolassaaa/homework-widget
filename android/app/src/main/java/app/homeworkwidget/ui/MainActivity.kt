@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import app.homeworkwidget.BuildConfig
+import app.homeworkwidget.core.Strings
 import app.homeworkwidget.core.Links
 import app.homeworkwidget.core.MOODLE_SITE
 import app.homeworkwidget.core.LoginResult
@@ -41,6 +42,8 @@ data class UiState(
     val showDemo: Boolean = false,
     /** Fixed when the data is read, so every countdown on the page uses the same moment. */
     val now: Long = 0,
+    /** Words in the phone's language. */
+    val text: Strings = Strings.CHINESE,
 )
 
 class MainActivity : ComponentActivity() {
@@ -81,7 +84,7 @@ class MainActivity : ComponentActivity() {
         ui = ui.copy(
             hasToken = store.getToken() != null, state = store.loadState(), snapshot = store.loadSnapshot(),
             settings = store.getSettings(), tokenLog = store.tokenLog(), loginPending = store.loadPendingLogin() != null,
-            message = message, showDemo = BuildConfig.DEBUG && AppGraph.demoFixtures(this) != null,
+            message = message, text = strings(), showDemo = BuildConfig.DEBUG && AppGraph.demoFixtures(this) != null,
             now = AppGraph.now(),
         )
     }
@@ -94,8 +97,8 @@ class MainActivity : ComponentActivity() {
             ui = ui.copy(refreshing = false)
             reload(
                 when (result.state) {
-                    "token_invalid" -> "令牌失效了，请重新登录"
-                    "stale" -> "这次没连上 Moodle，显示的是上次的数据"
+                    "token_invalid" -> strings().tokenInvalidMessage
+                    "stale" -> strings().staleMessage
                     else -> null
                 },
             )
@@ -111,10 +114,10 @@ class MainActivity : ComponentActivity() {
         setIntent(Intent(this, MainActivity::class.java))
         val text = when (SchoolLoginSession.finish(AppGraph.store(this), MOODLE_SITE, uri, AppGraph.now())) {
             LoginResult.Ok -> { screen = SCREEN_LIST; null }
-            LoginResult.NoPendingLogin -> "这个登录链接已经用过了，需要的话请重新点“用学校账号登录”"
-            LoginResult.Expired -> "登录超过 10 分钟了，请重新点“用学校账号登录”"
-            LoginResult.WrongFlow -> "这个登录链接不是这台手机发起的，已忽略"
-            LoginResult.Invalid -> "学校返回的登录信息看不懂，可以改用手动粘贴令牌"
+            LoginResult.NoPendingLogin -> strings().loginUsed
+            LoginResult.Expired -> strings().loginExpired
+            LoginResult.WrongFlow -> strings().loginWrongFlow
+            LoginResult.Invalid -> strings().loginInvalid
         }
         reload(text)
         if (text == null) refresh()
@@ -131,15 +134,15 @@ class MainActivity : ComponentActivity() {
 
         override fun schoolLogin() {
             val flow = SchoolLoginSession.start(AppGraph.store(this@MainActivity), MOODLE_SITE, AppGraph.now())
-            reload("在浏览器里登录学校账号，完成后选“打开作业”")
+            reload(strings().loginStarted)
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(flow.launchUrl)))
         }
 
         override fun saveToken(token: String) {
-            if (token.isBlank()) { reload("令牌是空的"); return }
+            if (token.isBlank()) { reload(strings().tokenEmpty); return }
             SchoolLoginSession.savePasted(AppGraph.store(this@MainActivity), token, AppGraph.now())
             screen = SCREEN_LIST
-            reload("已保存，正在读取…")
+            reload(strings().savedLoading)
             this@MainActivity.refresh()
         }
 
@@ -147,7 +150,7 @@ class MainActivity : ComponentActivity() {
             val words = text.split(',', '，', '\n').map { it.trim() }.filter { it.isNotEmpty() }
             val store = AppGraph.store(this@MainActivity)
             store.saveSettings(store.getSettings().copy(keywords = words.ifEmpty { Settings().keywords }))
-            reload("考试关键词已保存，下次刷新生效")
+            reload(strings().keywordsSaved)
         }
 
         override fun setDemo(on: Boolean) {
