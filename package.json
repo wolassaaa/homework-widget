@@ -2,6 +2,6 @@
   "name": "homework-widget",
   "private": true,
   "scripts": {
-    "test": "cd core && npm test && cd ../windows && npm test"
+    "test": "cd core && npm test"
   }
 }

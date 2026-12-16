@@ -10,7 +10,6 @@
     <Version>0.1.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <PlatformTarget>x86</PlatformTarget>
-    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Web.Extensions" />
