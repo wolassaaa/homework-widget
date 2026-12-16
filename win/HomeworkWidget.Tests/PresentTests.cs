@@ -39,11 +39,11 @@ public class PresentTests
     {
         const int hk = 480;
         var tenPm = (long)(new DateTime(2026, 12, 16, 14, 0, 0, DateTimeKind.Utc) - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
-        Assert.Equal("今天", Present.Bucket(tenPm + 90 * 60, tenPm, hk));
+        Assert.Equal("today", Present.Bucket(tenPm + 90 * 60, tenPm, hk));
         Assert.Equal("1 小时", Present.FormatRemaining(tenPm + 90 * 60, tenPm));
-        Assert.Equal("本周", Present.Bucket(tenPm + 3 * H, tenPm, hk));
-        Assert.Equal("之后", Present.Bucket(tenPm + 8 * D, tenPm, hk));
-        Assert.Equal("已过期", Present.Bucket(tenPm - H, tenPm, hk));
+        Assert.Equal("week", Present.Bucket(tenPm + 3 * H, tenPm, hk));
+        Assert.Equal("later", Present.Bucket(tenPm + 8 * D, tenPm, hk));
+        Assert.Equal("overdue", Present.Bucket(tenPm - H, tenPm, hk));
     }
 
     [Fact]

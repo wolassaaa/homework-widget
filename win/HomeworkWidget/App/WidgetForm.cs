@@ -11,8 +11,7 @@ namespace HomeworkWidget.App
 {
     public class WidgetForm : Form
     {
-        private static readonly string[] Buckets = { "已过期", "今天", "本周", "之后" };
-        private static readonly Dictionary<string, string> KindName = new Dictionary<string, string> { ["assignment"] = "作业", ["quiz"] = "测验", ["exam"] = "考试" };
+        private static readonly Strings Tx = Strings.Current;
         private const long RedFull = 72 * 3600;
 
         private readonly AppHost _host;
@@ -36,20 +35,20 @@ namespace HomeworkWidget.App
         private readonly FlowLayoutPanel _settings = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Visible = false };
         private readonly TextBox _token = new TextBox { UseSystemPasswordChar = true, BorderStyle = BorderStyle.FixedSingle };
         private readonly TextBox _keywords = new TextBox { BorderStyle = BorderStyle.FixedSingle };
-        private readonly CheckBox _boot = new CheckBox { Text = "开机自动启动", AutoSize = true };
+        private readonly CheckBox _boot = new CheckBox { Text = Tx.OpenAtLogin, AutoSize = true };
         private readonly Label _log = new Label { AutoSize = true };
-        private readonly Button _schoolLogin = new Button { Text = "用学校账号登录", AutoSize = true, FlatStyle = FlatStyle.Flat };
+        private readonly Button _schoolLogin = new Button { Text = Tx.SchoolLogin, AutoSize = true, FlatStyle = FlatStyle.Flat };
         private readonly Label _loginStatus = new Label { AutoSize = true, Tag = "wrap" };
-        private readonly Button _saveToken = new Button { Text = "保存并刷新", AutoSize = true, FlatStyle = FlatStyle.Flat };
-        private readonly Button _saveOther = new Button { Text = "保存设置", AutoSize = true, FlatStyle = FlatStyle.Flat };
-        private readonly Button _back = new Button { Text = "返回", AutoSize = true, FlatStyle = FlatStyle.Flat };
+        private readonly Button _saveToken = new Button { Text = Tx.SaveAndRefresh, AutoSize = true, FlatStyle = FlatStyle.Flat };
+        private readonly Button _saveOther = new Button { Text = Tx.SaveSettings, AutoSize = true, FlatStyle = FlatStyle.Flat };
+        private readonly Button _back = new Button { Text = Tx.Back, AutoSize = true, FlatStyle = FlatStyle.Flat };
         private readonly List<Label> _labels = new List<Label>();
 
         public WidgetForm(AppHost host)
         {
             _host = host;
             using (var g = CreateGraphics()) _s = g.DpiX / 96f;
-            Text = "作业小组件";
+            Text = Tx.AppName;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
@@ -73,14 +72,14 @@ namespace HomeworkWidget.App
 
             BuildSettings();
             using (var bmp = TrayBitmap()) _iconHandle = bmp.GetHicon();
-            _pinItem = new ToolStripMenuItem("置顶", null, (o, e) => TogglePin()) { Checked = st.AlwaysOnTop };
+            _pinItem = new ToolStripMenuItem(Tx.Pin, null, (o, e) => TogglePin()) { Checked = st.AlwaysOnTop };
             var menu = new ContextMenuStrip();
-            menu.Items.Add("显示 / 隐藏", null, (o, e) => ToggleVisible());
+            menu.Items.Add(Tx.ShowHide, null, (o, e) => ToggleVisible());
             menu.Items.Add(_pinItem);
-            menu.Items.Add("刷新", null, async (o, e) => await _host.Refresh());
+            menu.Items.Add(Tx.Refresh, null, async (o, e) => await _host.Refresh());
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("退出", null, (o, e) => { _exiting = true; Close(); });
-            _tray = new NotifyIcon { Icon = Icon.FromHandle(_iconHandle), Text = "作业小组件", ContextMenuStrip = menu, Visible = true };
+            menu.Items.Add(Tx.Quit, null, (o, e) => { _exiting = true; Close(); });
+            _tray = new NotifyIcon { Icon = Icon.FromHandle(_iconHandle), Text = Tx.AppName, ContextMenuStrip = menu, Visible = true };
             _tray.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
             _host.StateChanged += () => { if (IsHandleCreated) BeginInvoke(new Action(OnStateChanged)); };
@@ -137,24 +136,24 @@ namespace HomeworkWidget.App
         private void BuildSettings()
         {
             _settings.Padding = new Padding(P(12), P(2), P(12), P(12));
-            AddLabel("连接 Moodle", true);
-            AddLabel("会打开一个单独的 Edge 窗口，你在里面自己登录学校账号。登录完成后浏览器会问要不要打开作业小组件，选“打开”。", false).Tag = "wrap";
+            AddLabel(Tx.ConnectHeading, true);
+            AddLabel(Tx.ConnectHelp, false).Tag = "wrap";
             _schoolLogin.Margin = new Padding(0, P(6), 0, P(3));
             _settings.Controls.Add(_schoolLogin);
             _loginStatus.Margin = new Padding(0, P(3), 0, P(3));
             _labels.Add(_loginStatus);
             _settings.Controls.Add(_loginStatus);
-            AddLabel("或者手动粘贴令牌", true);
+            AddLabel(Tx.PasteHeading, true);
             _settings.Controls.Add(_token);
-            AddLabel("在 buelearning.hkbu.edu.hk 点右上角头像 → 偏好设置 → 安全密钥，复制 “Moodle mobile web service” 那一行的密钥。令牌只加密保存在这台电脑上。", false).Tag = "wrap";
+            AddLabel(Tx.PasteHelp, false).Tag = "wrap";
             _settings.Controls.Add(_saveToken);
-            AddLabel("考试关键词", true);
+            AddLabel(Tx.KeywordsHeading, true);
             _settings.Controls.Add(_keywords);
-            AddLabel("名称里含这些词的作业或测验会标成考试（紫圈），用逗号分隔。", false).Tag = "wrap";
+            AddLabel(Tx.KeywordsHelp, false).Tag = "wrap";
             _boot.Margin = new Padding(0, P(10), 0, P(3));
             _settings.Controls.Add(_boot);
             _settings.Controls.Add(_saveOther);
-            AddLabel("令牌记录", true);
+            AddLabel(Tx.TokenLogHeading, true);
             _settings.Controls.Add(_log);
             _settings.Controls.Add(_back);
             Controls.Add(_settings);
@@ -163,17 +162,17 @@ namespace HomeworkWidget.App
             {
                 _token.Tag = _host.Current.State == "no_token" ? "setup" : null;
                 await _host.BeginSchoolLogin();
-                if (_host.Current.State == "ok" && !_host.LoginPending && _host.LoginStatus == "学校账号已连接。") { _view = "widget"; Invalidate(); }
+                if (_host.Current.State == "ok" && !_host.LoginPending && _host.LoginConnected) { _view = "widget"; Invalidate(); }
             };
             _saveToken.Click += async (o, e) =>
             {
                 if (_token.Text.Trim().Length == 0) { _token.Focus(); return; }
-                _saveToken.Text = "正在连接…";
+                _saveToken.Text = Tx.Connecting;
                 _token.Tag = _host.Current.State == "no_token" ? "setup" : null;
                 var value = _token.Text;
                 _token.Text = "";
                 await _host.SetToken(value);
-                _saveToken.Text = "保存并刷新";
+                _saveToken.Text = Tx.SaveAndRefresh;
                 if (_host.Current.State == "ok") { _view = "widget"; Invalidate(); }
             };
             _saveOther.Click += (o, e) =>
@@ -182,13 +181,11 @@ namespace HomeworkWidget.App
                 st.Keywords = _keywords.Text.Split(',', '，').Select(k => k.Trim()).Where(k => k.Length > 0).ToList();
                 st.OpenAtLogin = _boot.Checked;
                 _host.SaveSettings(st, true);
-                _saveOther.Text = "已保存";
+                _saveOther.Text = Tx.Saved;
             };
             _back.Click += (o, e) => { _view = "widget"; Invalidate(); };
             UpdateSettingsText();
         }
-
-        private static string Stamp(long? t) => t.HasValue ? DateTimeOffset.FromUnixTimeSeconds(t.Value).ToLocalTime().ToString("M/d HH:mm") : "—";
 
         private void UpdateSettingsText()
         {
@@ -196,11 +193,11 @@ namespace HomeworkWidget.App
             if (!_keywords.Focused) _keywords.Text = string.Join(", ", st.Keywords);
             _boot.Checked = st.OpenAtLogin;
             var log = _host.TokenLog;
-            _log.Text = "首次使用：" + Stamp(log.SetAt) + "\n最近成功：" + Stamp(log.LastOkAt) + "\n失效时间：" + (log.InvalidAt.HasValue ? Stamp(log.InvalidAt) : "未失效");
+            _log.Text = Tx.TokenLog(log.SetAt, log.LastOkAt, log.InvalidAt);
             _back.Visible = _host.Current.State != "no_token";
             _loginStatus.Text = _host.LoginStatus ?? "";
             _loginStatus.Visible = !string.IsNullOrEmpty(_host.LoginStatus);
-            _schoolLogin.Text = _host.LoginPending ? "重新打开登录窗口" : "用学校账号登录";
+            _schoolLogin.Text = _host.LoginPending ? Tx.SchoolLoginReopen : Tx.SchoolLogin;
         }
 
         private void ApplyTheme()
@@ -251,9 +248,8 @@ namespace HomeworkWidget.App
         private string BannerText()
         {
             var c = _host.Current;
-            if (c.State == "stale")
-                return c.StaleSince.HasValue ? "连不上 Moodle，显示的是 " + DateTimeOffset.FromUnixTimeSeconds(c.StaleSince.Value).ToLocalTime().ToString("HH:mm") + " 的旧数据" : "连不上 Moodle，稍后会自动重试";
-            if (c.State == "token_invalid") return "令牌失效，请重新粘贴（点这里）";
+            if (c.State == "stale") return Tx.Banner(c.StaleSince);
+            if (c.State == "token_invalid") return Tx.TokenInvalidBanner;
             return null;
         }
 
@@ -272,7 +268,7 @@ namespace HomeworkWidget.App
             // header
             var hh = HeaderHeight;
             using (var seal = new SolidBrush(_t.Red)) g.FillRectangle(seal, P(12), hh / 2 - P(4.5f), P(9), P(9));
-            var title = _view == "settings" ? "设置" : _view == "courses" ? "按科目 · " + left + " 项未交" : "还剩 " + left + " 项未交";
+            var title = _view == "settings" ? Tx.Settings : _view == "courses" ? Tx.CoursesTitle(left) : Tx.LeftTitle(left);
             var titleSize = TextRenderer.MeasureText(g, title, _fTitle, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
             _titleRect = new Rectangle(P(24), 0, titleSize.Width + P(6), hh);
             TextRenderer.DrawText(g, title, _fTitle, _titleRect, _t.Text, Line | TextFormatFlags.HorizontalCenter);
@@ -287,7 +283,7 @@ namespace HomeworkWidget.App
             if (snap != null)
             {
                 var upd = new Rectangle(_titleRect.Right + P(2), 0, _icons[0].Left - _titleRect.Right - P(4), hh);
-                TextRenderer.DrawText(g, "更新于 " + DateTimeOffset.FromUnixTimeSeconds(snap.FetchedAt).ToLocalTime().ToString("HH:mm"), _fSmall, upd, _t.Muted, Line);
+                TextRenderer.DrawText(g, Tx.UpdatedAt(snap.FetchedAt), _fSmall, upd, _t.Muted, Line);
             }
             using (var pen = new Pen(_t.Line)) g.DrawLine(pen, 0, hh - 1, ClientSize.Width, hh - 1);
 
@@ -316,7 +312,7 @@ namespace HomeworkWidget.App
 
         private int PaintEmpty(Graphics g, int y)
         {
-            TextRenderer.DrawText(g, "没有要交的作业", Font, new Rectangle(0, y + P(40), ClientSize.Width, P(24)), _t.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, Tx.NothingDue, Font, new Rectangle(0, y + P(40), ClientSize.Width, P(24)), _t.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix);
             return y + P(80);
         }
 
@@ -325,11 +321,11 @@ namespace HomeworkWidget.App
             var dated = Present.SortItems(items.Where(i => i.DueAt.HasValue));
             if (dated.Count == 0) return PaintEmpty(g, y);
             var tz = (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalMinutes;
-            foreach (var bucket in Buckets)
+            foreach (var bucket in Present.BucketOrder)
             {
                 var inBucket = dated.Where(i => Present.Bucket(i.DueAt.Value, now, tz) == bucket).ToList();
                 if (inBucket.Count == 0) continue;
-                TextRenderer.DrawText(g, bucket, _fSmall, new Rectangle(P(12), y, ClientSize.Width, P(26)), _t.Muted, Line | TextFormatFlags.Bottom);
+                TextRenderer.DrawText(g, Tx.Bucket(bucket), _fSmall, new Rectangle(P(12), y, ClientSize.Width, P(26)), _t.Muted, Line | TextFormatFlags.Bottom);
                 y += P(28);
                 foreach (var item in inBucket) y = PaintRow(g, item, now, P(6), y, ClientSize.Width - P(12));
             }
@@ -357,7 +353,7 @@ namespace HomeworkWidget.App
                 }
                 TextRenderer.DrawText(g, (group.Course + " " + group.CourseName).Trim(), _fName, new Rectangle(card.Left + P(10), y + P(6), card.Width - P(20), P(20)), _t.Text, Line);
                 var left = group.Items.Count(Present.IsPending);
-                TextRenderer.DrawText(g, left > 0 ? left + " 项未交" : "都交了", _fMeta, new Rectangle(card.Left + P(10), y + P(24), card.Width - P(20), P(16)), _t.Muted, Line);
+                TextRenderer.DrawText(g, left > 0 ? Tx.CourseLeft(left) : Tx.AllHandedIn, _fMeta, new Rectangle(card.Left + P(10), y + P(24), card.Width - P(20), P(16)), _t.Muted, Line);
                 y += P(44);
                 foreach (var item in group.Items) y = PaintRow(g, item, now, card.Left + P(4), y, card.Width - P(8));
                 y = cardTop + height;
@@ -392,7 +388,7 @@ namespace HomeworkWidget.App
             g.SmoothingMode = SmoothingMode.None;
 
             var level = Present.Urgency(item, now);
-            var timeText = item.DueAt.HasValue ? Present.FormatRemaining(item.DueAt.Value, now) : "无截止时间";
+            var timeText = item.DueAt.HasValue ? Present.FormatRemaining(item.DueAt.Value, now, Tx) : Tx.NoDueDate;
             var timeFont = level == "done" ? _fMeta : _fTime;
             var timeColor = level == "red" ? _t.Red : level == "amber" ? _t.Amber : level == "done" ? _t.Done : _t.Text;
             var timeWidth = TextRenderer.MeasureText(g, timeText, timeFont, Size.Empty, TextFormatFlags.NoPadding).Width;
@@ -410,8 +406,8 @@ namespace HomeworkWidget.App
             var textLeft = x + P(30);
             var textWidth = timeRect.Left - textLeft - P(8);
             TextRenderer.DrawText(g, item.Title, pending ? _fName : Font, new Rectangle(textLeft, y + P(6), textWidth, P(20)), pending ? _t.Text : _t.Done, Line);
-            var status = item.Status == "submitted" ? "已交" : item.Status == "unknown" ? "状态未知" : null;
-            var meta = string.Join(" · ", new[] { item.Course, KindName.TryGetValue(item.Kind ?? "", out var k) ? k : "作业", status }.Where(s => !string.IsNullOrEmpty(s)));
+            var status = item.Status == "submitted" ? Tx.Submitted : item.Status == "unknown" ? Tx.StatusUnknown : null;
+            var meta = string.Join(" · ", new[] { item.Course, Tx.Kind(item.Kind), status }.Where(s => !string.IsNullOrEmpty(s)));
             TextRenderer.DrawText(g, meta, _fMeta, new Rectangle(textLeft, y + P(25), textWidth, P(17)), _t.Muted, Line);
             return y + h;
         }

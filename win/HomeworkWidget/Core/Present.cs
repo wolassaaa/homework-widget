@@ -15,21 +15,22 @@ namespace HomeworkWidget.Core
     {
         private const long Min = 60, Hour = 3600, Day = 86400;
 
-        public static string FormatRemaining(long dueAt, long now)
+        public static string FormatRemaining(long dueAt, long now, Strings text = null)
         {
+            var t = text ?? Strings.Chinese;
             var diff = dueAt - now;
             var abs = Math.Abs(diff);
             if (diff < 0)
             {
-                if (abs < Hour) return "已过期 " + abs / Min + " 分钟";
-                if (abs < Day) return "已过期 " + abs / Hour + " 小时";
-                return "已过期 " + abs / Day + " 天";
+                if (abs < Hour) return t.Overdue(t.Minutes(abs / Min));
+                if (abs < Day) return t.Overdue(t.Hours(abs / Hour));
+                return t.Overdue(t.Days(abs / Day));
             }
-            if (diff < Hour) return diff / Min + " 分钟";
-            if (diff < Day) return diff / Hour + " 小时";
+            if (diff < Hour) return t.Minutes(diff / Min);
+            if (diff < Day) return t.Hours(diff / Hour);
             var days = diff / Day;
             var hours = diff % Day / Hour;
-            return diff < 3 * Day && hours > 0 ? days + " 天 " + hours + " 时" : days + " 天";
+            return diff < 3 * Day && hours > 0 ? t.DaysHours(days, hours) : t.Days(days);
         }
 
         public static bool IsPending(Item item) => item.Status != "submitted";
@@ -50,12 +51,15 @@ namespace HomeworkWidget.Core
             return shifted >= 0 ? shifted / Day : (shifted - Day + 1) / Day;
         }
 
+        /// <summary>Group codes in display order; Strings.Bucket names them.</summary>
+        public static readonly string[] BucketOrder = { "overdue", "today", "week", "later" };
+
         public static string Bucket(long dueAt, long now, int tzOffsetMinutes)
         {
-            if (dueAt < now) return "已过期";
-            if (LocalDay(dueAt, tzOffsetMinutes) == LocalDay(now, tzOffsetMinutes)) return "今天";
-            if (dueAt - now <= 7 * Day) return "本周";
-            return "之后";
+            if (dueAt < now) return "overdue";
+            if (LocalDay(dueAt, tzOffsetMinutes) == LocalDay(now, tzOffsetMinutes)) return "today";
+            if (dueAt - now <= 7 * Day) return "week";
+            return "later";
         }
 
         private static long DueKey(Item item) => item.DueAt ?? long.MaxValue;

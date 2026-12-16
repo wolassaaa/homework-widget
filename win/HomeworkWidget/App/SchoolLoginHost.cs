@@ -27,7 +27,7 @@ namespace HomeworkWidget.App
         {
             using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + SchoolLoginFlow.Scheme))
             {
-                key.SetValue("", "URL:作业小组件 学校登录");
+                key.SetValue("", Core.Strings.Current.SchemeName);
                 key.SetValue("URL Protocol", "");
             }
             using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + SchoolLoginFlow.Scheme + @"\shell\open\command"))
