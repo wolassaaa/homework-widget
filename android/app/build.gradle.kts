@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.paparazzi)
 }
 
 val signing = Properties().apply {
@@ -47,6 +48,11 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        // Paparazzi's layoutlib lacks some API 37 calls (e.g. ShowSecretsSetting); stubs return defaults in tests only.
+        unitTests.isReturnDefaultValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -64,4 +70,10 @@ dependencies {
     implementation(libs.glance.appwidget)
     implementation(libs.work.runtime)
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.glance.appwidget.preview)
+}
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "768m"
 }

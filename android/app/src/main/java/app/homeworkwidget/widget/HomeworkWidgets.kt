@@ -11,6 +11,7 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.ColorFilter
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -37,6 +38,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
+import androidx.glance.text.TextAlign
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import app.homeworkwidget.core.Links
@@ -133,41 +135,41 @@ private fun ItemRow(row: WidgetRow) {
 /** 4×2 and larger: "N 项没交" and the open items, nearest first (scrolls when taller). */
 class HomeworkWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { Content(context, HomeworkWidgets.model(context)) }
+        provideContent { ListWidgetContent(context, HomeworkWidgets.model(context)) }
     }
+}
 
-    @Composable
-    private fun Content(context: Context, model: WidgetModel) {
-        Column(GlanceModifier.fillMaxSize().background(bg).cornerRadius(24.dp).padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(GlanceModifier.defaultWeight().clickable(openApp(context)), verticalAlignment = Alignment.Bottom) {
-                    val count = (model as? WidgetModel.Items)?.pending
-                    if (count != null) {
-                        Text("$count", style = TextStyle(color = red, fontSize = 28.sp, fontWeight = FontWeight.Bold))
-                        Spacer(GlanceModifier.width(6.dp))
-                        Text("项没交", modifier = GlanceModifier.padding(bottom = 4.dp), style = TextStyle(color = ink, fontSize = 15.sp))
-                    } else {
-                        Text("作业", style = TextStyle(color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
-                    }
-                    (model as? WidgetModel.Items)?.staleLabel?.let {
-                        Spacer(GlanceModifier.width(8.dp))
-                        Text(it, modifier = GlanceModifier.padding(bottom = 5.dp), style = TextStyle(color = muted, fontSize = 12.sp), maxLines = 1)
-                    }
+@Composable
+internal fun ListWidgetContent(context: Context, model: WidgetModel) {
+    Column(GlanceModifier.fillMaxSize().background(bg).cornerRadius(24.dp).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(GlanceModifier.defaultWeight().clickable(openApp(context)), verticalAlignment = Alignment.Bottom) {
+                val count = (model as? WidgetModel.Items)?.pending
+                if (count != null) {
+                    Text("$count", style = TextStyle(color = red, fontSize = 28.sp, fontWeight = FontWeight.Bold))
+                    Spacer(GlanceModifier.width(6.dp))
+                    Text("项没交", modifier = GlanceModifier.padding(bottom = 4.dp), style = TextStyle(color = ink, fontSize = 15.sp))
+                } else {
+                    Text("作业", style = TextStyle(color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
                 }
-                Image(
-                    ImageProvider(R.drawable.ic_refresh), contentDescription = "刷新",
-                    modifier = GlanceModifier.size(32.dp).padding(4.dp).clickable(actionRunCallback<RefreshCallback>()),
-                )
+                (model as? WidgetModel.Items)?.staleLabel?.let {
+                    Spacer(GlanceModifier.width(8.dp))
+                    Text(it, modifier = GlanceModifier.padding(bottom = 5.dp), style = TextStyle(color = muted, fontSize = 12.sp), maxLines = 1)
+                }
             }
-            Spacer(GlanceModifier.height(4.dp))
-            when (model) {
-                WidgetModel.NoToken -> Message("先在 app 里连接 Moodle", muted, openApp(context, settings = true))
-                WidgetModel.TokenInvalid -> Message("令牌失效，点这里重新登录", red, openApp(context, settings = true))
-                WidgetModel.Loading -> Message("正在读取…", muted, openApp(context))
-                WidgetModel.AllDone -> Message("都交完了", cp(Palette.Green, Palette.GreenOnDark), openApp(context))
-                is WidgetModel.Items -> LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    items(model.rows) { ItemRow(it) }
-                }
+            if (model != WidgetModel.NoToken) Image(
+                ImageProvider(R.drawable.ic_refresh), contentDescription = "刷新", colorFilter = ColorFilter.tint(muted),
+                modifier = GlanceModifier.size(32.dp).padding(4.dp).clickable(actionRunCallback<RefreshCallback>()),
+            )
+        }
+        Spacer(GlanceModifier.height(4.dp))
+        when (model) {
+            WidgetModel.NoToken -> Message("先在 app 里连接 Moodle", muted, openApp(context, settings = true))
+            WidgetModel.TokenInvalid -> Message("令牌失效，点这里重新登录", red, openApp(context, settings = true))
+            WidgetModel.Loading -> Message("正在读取…", muted, openApp(context))
+            WidgetModel.AllDone -> Message("都交完了", cp(Palette.Green, Palette.GreenOnDark), openApp(context))
+            is WidgetModel.Items -> LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                items(model.rows) { ItemRow(it) }
             }
         }
     }
@@ -176,39 +178,48 @@ class HomeworkWidget : GlanceAppWidget() {
 /** 2×2: only the nearest deadline; the card's colour follows its urgency. */
 class NextDueWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { Content(context, HomeworkWidgets.model(context)) }
+        provideContent { NextDueContent(context, HomeworkWidgets.model(context)) }
     }
+}
 
-    @Composable
-    private fun Content(context: Context, model: WidgetModel) {
-        val first = (model as? WidgetModel.Items)?.rows?.firstOrNull()
-        val urgency = first?.urgency ?: "normal"
-        val (bgLight, fgLight) = Palette.pill(urgency, false)
-        val (bgDark, fgDark) = Palette.pill(urgency, true)
-        val fg = cp(fgLight, fgDark)
-        val card = if (first == null) bg else cp(bgLight, bgDark)
-        Column(GlanceModifier.fillMaxSize().background(card).cornerRadius(24.dp).padding(14.dp).clickable(
-            when (model) {
-                WidgetModel.NoToken, WidgetModel.TokenInvalid -> openApp(context, settings = true)
-                else -> first?.let { openMoodle(it.url) } ?: openApp(context)
-            },
-        )) {
-            when {
-                model == WidgetModel.NoToken -> Text("先在 app 里连接 Moodle", style = TextStyle(color = muted, fontSize = 14.sp))
-                model == WidgetModel.TokenInvalid -> Text("令牌失效，点这里重新登录", style = TextStyle(color = red, fontSize = 14.sp))
-                model == WidgetModel.AllDone -> Text("都交完了", style = TextStyle(color = cp(Palette.Green, Palette.GreenOnDark), fontSize = 20.sp, fontWeight = FontWeight.Bold))
-                first == null -> Text("正在读取…", style = TextStyle(color = muted, fontSize = 14.sp))
-                else -> {
-                    Text("最近截止", style = TextStyle(color = fg, fontSize = 13.sp))
-                    Text(first.remaining, style = TextStyle(color = fg, fontSize = 26.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-                    Text(first.title, style = TextStyle(color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 2)
-                    Spacer(GlanceModifier.defaultWeight())
-                    val rest = model.pending - 1
-                    Text(
-                        model.staleLabel ?: if (rest > 0) "还有 $rest 项没交" else "只剩这一项",
-                        style = TextStyle(color = fg, fontSize = 12.sp), maxLines = 1,
-                    )
-                }
+@Composable
+internal fun NextDueContent(context: Context, model: WidgetModel) {
+    val first = (model as? WidgetModel.Items)?.rows?.firstOrNull()
+    val urgency = first?.urgency ?: "normal"
+    val (bgLight, fgLight) = Palette.pill(urgency, false)
+    val (bgDark, fgDark) = Palette.pill(urgency, true)
+    val fg = cp(fgLight, fgDark)
+    val card = if (first == null) bg else cp(bgLight, bgDark)
+    Column(GlanceModifier.fillMaxSize().background(card).cornerRadius(24.dp).padding(14.dp).clickable(
+        when (model) {
+            WidgetModel.NoToken, WidgetModel.TokenInvalid -> openApp(context, settings = true)
+            else -> first?.let { openMoodle(it.url) } ?: openApp(context)
+        },
+    )) {
+        val notice: Pair<String, androidx.glance.unit.ColorProvider>? = when {
+            model == WidgetModel.NoToken -> "先在 app 里连接 Moodle" to muted
+            model == WidgetModel.TokenInvalid -> "令牌失效\n点这里重新登录" to red
+            model == WidgetModel.AllDone -> "都交完了" to cp(Palette.Green, Palette.GreenOnDark)
+            first == null -> "正在读取…" to muted
+            else -> null
+        }
+        when {
+            notice != null -> Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    notice.first,
+                    style = TextStyle(color = notice.second, fontSize = if (model == WidgetModel.AllDone) 20.sp else 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+                )
+            }
+            first != null -> {
+                Text("最近截止", style = TextStyle(color = fg, fontSize = 13.sp))
+                Text(first.remaining, style = TextStyle(color = fg, fontSize = 26.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Text(first.title, style = TextStyle(color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 2)
+                Spacer(GlanceModifier.defaultWeight())
+                val rest = model.pending - 1
+                Text(
+                    model.staleLabel ?: if (rest > 0) "还有 $rest 项没交" else "只剩这一项",
+                    style = TextStyle(color = fg, fontSize = 12.sp), maxLines = 1,
+                )
             }
         }
     }

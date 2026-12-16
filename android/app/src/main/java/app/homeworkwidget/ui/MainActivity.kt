@@ -39,6 +39,8 @@ data class UiState(
     val loginPending: Boolean = false,
     val message: String? = null,
     val showDemo: Boolean = false,
+    /** Fixed when the data is read, so every countdown on the page uses the same moment. */
+    val now: Long = 0,
 )
 
 class MainActivity : ComponentActivity() {
@@ -80,6 +82,7 @@ class MainActivity : ComponentActivity() {
             hasToken = store.getToken() != null, state = store.loadState(), snapshot = store.loadSnapshot(),
             settings = store.getSettings(), tokenLog = store.tokenLog(), loginPending = store.loadPendingLogin() != null,
             message = message, showDemo = BuildConfig.DEBUG && AppGraph.demoFixtures(this) != null,
+            now = AppGraph.now(),
         )
     }
 
@@ -128,16 +131,16 @@ class MainActivity : ComponentActivity() {
         if (text == null) refresh()
     }
 
-    inner class Actions {
-        fun openSettings() { screen = SCREEN_SETTINGS; reload(null) }
-        fun openList() { screen = SCREEN_LIST; reload(null) }
-        fun refresh() = this@MainActivity.refresh()
+    inner class Actions : ScreenActions {
+        override fun openSettings() { screen = SCREEN_SETTINGS; reload(null) }
+        override fun openList() { screen = SCREEN_LIST; reload(null) }
+        override fun refresh() = this@MainActivity.refresh()
 
-        fun open(url: String) {
+        override fun open(url: String) {
             if (Links.isAllowed(url)) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }
 
-        fun schoolLogin() {
+        override fun schoolLogin() {
             val store = AppGraph.store(this@MainActivity)
             val pending = PendingLogin(SchoolLoginFlow.newPassport(), AppGraph.now())
             store.savePendingLogin(pending)
@@ -146,7 +149,7 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(flow.launchUrl)))
         }
 
-        fun saveToken(token: String) {
+        override fun saveToken(token: String) {
             val store = AppGraph.store(this@MainActivity)
             if (token.isBlank()) { reload("令牌是空的"); return }
             store.setToken(token)
@@ -157,14 +160,14 @@ class MainActivity : ComponentActivity() {
             this@MainActivity.refresh()
         }
 
-        fun saveKeywords(text: String) {
+        override fun saveKeywords(text: String) {
             val words = text.split(',', '，', '\n').map { it.trim() }.filter { it.isNotEmpty() }
             val store = AppGraph.store(this@MainActivity)
             store.saveSettings(store.getSettings().copy(keywords = words.ifEmpty { Settings().keywords }))
             reload("考试关键词已保存，下次刷新生效")
         }
 
-        fun setDemo(on: Boolean) {
+        override fun setDemo(on: Boolean) {
             val store = AppGraph.store(this@MainActivity)
             store.saveSettings(store.getSettings().copy(demo = on))
             if (on && store.getToken() == null) store.setToken("demo")
@@ -172,7 +175,7 @@ class MainActivity : ComponentActivity() {
             this@MainActivity.refresh()
         }
 
-        fun openAppSettings() {
+        override fun openAppSettings() {
             startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
     }

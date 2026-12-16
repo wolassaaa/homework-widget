@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -48,7 +50,6 @@ import app.homeworkwidget.core.CourseGroup
 import app.homeworkwidget.core.Item
 import app.homeworkwidget.core.Present
 import app.homeworkwidget.core.listModel
-import app.homeworkwidget.data.AppGraph
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -79,7 +80,7 @@ private fun Note(text: String?) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListScreen(ui: UiState, actions: MainActivity.Actions) = Page {
+fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
     Column(Modifier.fillMaxSize()) {
         Header("作业", "设置", actions::openSettings)
         val fetched = ui.snapshot?.fetchedAt?.let {
@@ -93,7 +94,7 @@ fun ListScreen(ui: UiState, actions: MainActivity.Actions) = Page {
                 ui.snapshot == null -> Empty(if (ui.refreshing) "正在读取…" else "还没有数据，下拉刷新", null) {}
                 groups.isEmpty() -> Empty("最近 30 天没有作业", null) {}
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(groups, key = { it.course }) { CourseCard(it, actions) }
+                    items(groups, key = { it.course }) { CourseCard(it, ui.now, actions) }
                 }
             }
         }
@@ -102,21 +103,24 @@ fun ListScreen(ui: UiState, actions: MainActivity.Actions) = Page {
 
 @Composable
 private fun Empty(text: String, button: String?, onClick: () -> Unit) {
+    // Scrollable so pull-to-refresh works; at least one screen tall so Center really centres.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val screen = maxHeight
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = screen).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Spacer(Modifier.height(120.dp))
         Text(text, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (button != null) {
             Spacer(Modifier.height(16.dp))
             Button(onClick = onClick) { Text(button) }
         }
     }
+    }
 }
 
 @Composable
-private fun CourseCard(group: CourseGroup, actions: MainActivity.Actions) {
+private fun CourseCard(group: CourseGroup, now: Long, actions: ScreenActions) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -130,15 +134,14 @@ private fun CourseCard(group: CourseGroup, actions: MainActivity.Actions) {
                 )
             }
             Spacer(Modifier.height(4.dp))
-            group.items.forEach { ItemRow(it, actions) }
+            group.items.forEach { ItemRow(it, now, actions) }
         }
     }
 }
 
 @Composable
-private fun ItemRow(item: Item, actions: MainActivity.Actions) {
+private fun ItemRow(item: Item, now: Long, actions: ScreenActions) {
     val dark = isSystemInDarkTheme()
-    val now = AppGraph.now()
     val urgency = Present.urgency(item, now)
     val done = item.status == "submitted"
     val (mark, markColor) = when {
@@ -175,7 +178,7 @@ private fun ItemRow(item: Item, actions: MainActivity.Actions) {
 }
 
 @Composable
-fun SettingsScreen(ui: UiState, actions: MainActivity.Actions) = Page {
+fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
     val token = rememberTextFieldState()
     var keywords by remember(ui.settings.keywords) { mutableStateOf(ui.settings.keywords.joinToString(", ")) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
