@@ -13,12 +13,12 @@
 - 资源占用（演示数据、空闲时实测）：私有内存约 24–25 MB，单个 80 KB 的 exe，无需另装运行时。对比：同样功能的 Electron 版约 168 MB。
 - 连接 Moodle：设置页“用学校账号登录”（和 Academic OS 同一种学校网页登录），或手动粘贴令牌。见 [docs/安装与令牌.md](docs/安装与令牌.md)。
 
-构建与测试（SDK 装在 `D:\dotnet-sdk`）：
+构建与测试（SDK 装在 `G:\devtools\dotnet-sdk`）：
 
 ```powershell
-$env:NUGET_PACKAGES = "D:\nuget-packages"
-D:\dotnet-sdk\dotnet.exe test win\HomeworkWidget.Tests
-D:\dotnet-sdk\dotnet.exe build win\HomeworkWidget\HomeworkWidget.csproj -c Release
+$env:NUGET_PACKAGES = "G:\devtools\nuget-packages"
+G:\devtools\dotnet-sdk\dotnet.exe test win\HomeworkWidget.Tests
+G:\devtools\dotnet-sdk\dotnet.exe build win\HomeworkWidget\HomeworkWidget.csproj -c Release
 ```
 
 产物：`win\HomeworkWidget\bin\Release\net48\HomeworkWidget.exe` 和 `.exe.config`。
@@ -32,11 +32,11 @@ D:\dotnet-sdk\dotnet.exe build win\HomeworkWidget\HomeworkWidget.csproj -c Relea
 - `android/app`：两个 Compose 页面（按科目列表、设置），两个 Glance 小组件（4×2、2×2），用 Android Keystore 加密令牌，WorkManager 每 30 分钟刷新一次。
 - 截图测试：Paparazzi 在电脑上直接渲染两个页面和两个小组件，共 14 张，存放在 `android/app/src/test/snapshots/images`，时间固定，可以用来做回归对比。
 
-工具链都装在 D 盘：JDK 21 `D:\jdk21`（Gradle 和 Paparazzi 用，字节码目标仍是 17）、Android SDK `D:\android-sdk`（编译用 37.1 平台）、Gradle 缓存 `D:\gradle-home`。
+工具链都装在 `G:\devtools`：JDK 21 `G:\devtools\jdk21`（Gradle 和 Paparazzi 用，字节码目标仍是 17）、Android SDK `G:\devtools\android-sdk`（编译用 37.1 平台）、Gradle 缓存 `G:\devtools\gradle-home`。`android\local.properties`（不进 git）里写着 `sdk.dir`。签名密钥仍在 `D:\android-keys`。
 
 ```powershell
 cd android
-$env:JAVA_HOME = "D:\jdk21"; $env:GRADLE_USER_HOME = "D:\gradle-home"; $env:ANDROID_USER_HOME = "D:\android-home"
+$env:JAVA_HOME = "G:\devtools\jdk21"; $env:GRADLE_USER_HOME = "G:\devtools\gradle-home"; $env:ANDROID_USER_HOME = "G:\devtools\android-home"
 .\gradlew :core:test                 # 逻辑测试
 .\gradlew :app:verifyPaparazziDebug  # 截图对比（改了界面后用 recordPaparazziDebug 重录，再看图）
 .\gradlew :app:assembleRelease       # 签名的 release APK（签名密钥在 D:\android-keys，不在仓库里）
