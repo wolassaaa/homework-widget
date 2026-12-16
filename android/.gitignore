@@ -3,3 +3,4 @@ build/
 local.properties
 *.jks
 .kotlin/
+hs_err_pid*.log

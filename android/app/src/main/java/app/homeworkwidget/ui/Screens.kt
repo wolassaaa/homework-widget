@@ -1,0 +1,244 @@
+package app.homeworkwidget.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.homeworkwidget.core.CourseGroup
+import app.homeworkwidget.core.Item
+import app.homeworkwidget.core.Present
+import app.homeworkwidget.core.listModel
+import app.homeworkwidget.data.AppGraph
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+@Composable
+private fun Page(content: @Composable () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.safeDrawingPadding()) { content() }
+    }
+}
+
+@Composable
+private fun Header(title: String, action: String, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        TextButton(onClick = onAction) { Text(action, fontSize = 15.sp) }
+    }
+}
+
+@Composable
+private fun Note(text: String?) {
+    if (text == null) return
+    Text(
+        text, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ListScreen(ui: UiState, actions: MainActivity.Actions) = Page {
+    Column(Modifier.fillMaxSize()) {
+        Header("作业", "设置", actions::openSettings)
+        val fetched = ui.snapshot?.fetchedAt?.let {
+            Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M/d HH:mm")) + " 读取"
+        }
+        Note(listOfNotNull(ui.message, fetched).joinToString("  ·  ").ifEmpty { null })
+        PullToRefreshBox(isRefreshing = ui.refreshing, onRefresh = actions::refresh, modifier = Modifier.weight(1f)) {
+            val groups = listModel(ui.snapshot)
+            when {
+                !ui.hasToken -> Empty("还没连接 Moodle", "去设置", actions::openSettings)
+                ui.snapshot == null -> Empty(if (ui.refreshing) "正在读取…" else "还没有数据，下拉刷新", null) {}
+                groups.isEmpty() -> Empty("最近 30 天没有作业", null) {}
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(groups, key = { it.course }) { CourseCard(it, actions) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Empty(text: String, button: String?, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Spacer(Modifier.height(120.dp))
+        Text(text, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (button != null) {
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = onClick) { Text(button) }
+        }
+    }
+}
+
+@Composable
+private fun CourseCard(group: CourseGroup, actions: MainActivity.Actions) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 12.dp)) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(group.course, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(group.courseName, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(
+                    if (group.pending > 0) "${group.pending} 项没交" else "都交了", fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    color = if (group.pending > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            group.items.forEach { ItemRow(it, actions) }
+        }
+    }
+}
+
+@Composable
+private fun ItemRow(item: Item, actions: MainActivity.Actions) {
+    val dark = isSystemInDarkTheme()
+    val now = AppGraph.now()
+    val urgency = Present.urgency(item, now)
+    val done = item.status == "submitted"
+    val (mark, markColor) = when {
+        done -> "✓" to if (dark) Palette.GreenOnDark else Palette.Green
+        item.status == "unknown" -> "?" to MaterialTheme.colorScheme.onSurfaceVariant
+        item.kind == "exam" -> "○" to if (dark) Palette.PurpleOnDark else Palette.Purple
+        else -> "○" to MaterialTheme.colorScheme.primary
+    }
+    val textColor = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier.fillMaxWidth().clickable { actions.open(item.url) }.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(mark, Modifier.width(24.dp), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = markColor)
+        Column(Modifier.weight(1f)) {
+            Text(item.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val meta = when {
+                done -> "已交"
+                item.kind == "exam" -> "考试"
+                item.status == "unknown" -> "交没交：状态未知"
+                item.kind == "quiz" -> "测验"
+                else -> "作业"
+            }
+            Text(meta, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(8.dp))
+        val (bg, fg) = Palette.pill(urgency, dark)
+        Text(
+            item.dueAt?.let { Present.formatRemaining(it, now) } ?: "未定",
+            Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+            fontSize = 13.sp, fontWeight = FontWeight.Medium, color = fg, maxLines = 1,
+        )
+    }
+}
+
+@Composable
+fun SettingsScreen(ui: UiState, actions: MainActivity.Actions) = Page {
+    val token = rememberTextFieldState()
+    var keywords by remember(ui.settings.keywords) { mutableStateOf(ui.settings.keywords.joinToString(", ")) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Header("设置", if (ui.hasToken) "完成" else "", if (ui.hasToken) actions::openList else ({}))
+        Note(ui.message)
+        Section("连接 Moodle") {
+            Text("推荐用学校账号登录：在浏览器里登录学校账号，完成后选“打开作业”。", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = actions::schoolLogin, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text(if (ui.loginPending) "重新打开登录页" else "用学校账号登录", fontSize = 15.sp)
+            }
+            Spacer(Modifier.height(16.dp))
+            Text("或者手动粘贴令牌", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                "电脑上打开 Moodle →右上角头像→偏好设置→安全密钥，复制 “Moodle mobile web service” 那一行。",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedSecureTextField(token, Modifier.fillMaxWidth(), placeholder = { Text("粘贴令牌") })
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { actions.saveToken(token.text.toString()); token.clearText() }, modifier = Modifier.fillMaxWidth()) { Text("保存并刷新") }
+        }
+        Section("考试关键词") {
+            Text("名字里有这些词的算考试，标紫色。用逗号隔开。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(keywords, { keywords = it }, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { actions.saveKeywords(keywords) }, modifier = Modifier.fillMaxWidth()) { Text("保存关键词") }
+        }
+        Section("让小组件按时刷新") {
+            Text(
+                "荣耀手机会关掉后台的 app。打开下面的页面，把“自启动”和“后台活动”都允许，电池优化选“不允许”。",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = actions::openAppSettings, modifier = Modifier.fillMaxWidth()) { Text("打开系统设置") }
+        }
+        Section("令牌记录") {
+            val fmt = { t: Long? -> t?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M/d HH:mm")) } ?: "—" }
+            Text(
+                "开始使用 ${fmt(ui.tokenLog.setAt)}　最近成功 ${fmt(ui.tokenLog.lastOkAt)}　失效 ${ui.tokenLog.invalidAt?.let(fmt) ?: "未失效"}",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (ui.showDemo) Section("开发用") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("用演示数据", Modifier.weight(1f), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                Switch(ui.settings.demo, actions::setDemo)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(8.dp))
+                content()
+            }
+        }
+    }
+}

@@ -12,4 +12,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "homework-widget"
-include(":core")
+include(":core", ":app")
