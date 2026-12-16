@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Web.Script.Serialization;
+using HomeworkWidget.Core;
+
+namespace HomeworkWidget.App
+{
+    public interface IProtector
+    {
+        byte[] Protect(byte[] data);
+        byte[] Unprotect(byte[] data);
+    }
+
+    /// <summary>Windows DPAPI, bound to the current user.</summary>
+    public class DpapiProtector : IProtector
+    {
+        private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("HomeworkWidget.token.v1");
+        public byte[] Protect(byte[] data) => ProtectedData.Protect(data, Entropy, DataProtectionScope.CurrentUser);
+        public byte[] Unprotect(byte[] data) => ProtectedData.Unprotect(data, Entropy, DataProtectionScope.CurrentUser);
+    }
+
+    public class TokenLogEntry
+    {
+        public long? SetAt { get; set; }
+        public long? LastOkAt { get; set; }
+        public long? InvalidAt { get; set; }
+    }
+
+    public class Settings
+    {
+        public List<string> Keywords { get; set; } = Classify.DefaultExamKeywords.ToList();
+        public bool OpenAtLogin { get; set; } = true;
+        public bool AlwaysOnTop { get; set; }
+        public int? X { get; set; }
+        public int? Y { get; set; }
+        public int? Width { get; set; }
+        public int? Height { get; set; }
+    }
+
+    public class Store
+    {
+        private readonly string _dir;
+        private readonly IProtector _protector;
+        private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+
+        public Store(string dir, IProtector protector)
+        {
+            _dir = dir;
+            _protector = protector;
+            Directory.CreateDirectory(dir);
+        }
+
+        private string FilePath(string name) => Path.Combine(_dir, name);
+
+        private T Read<T>(string name) where T : class
+        {
+            try { return _json.Deserialize<T>(File.ReadAllText(FilePath(name), Encoding.UTF8)); }
+            catch (Exception) { return null; }
+        }
+
+        private void Write(string name, object value)
+        {
+            var tmp = FilePath(name + ".tmp");
+            File.WriteAllText(tmp, _json.Serialize(value), Encoding.UTF8);
+            if (File.Exists(FilePath(name))) File.Replace(tmp, FilePath(name), null);
+            else File.Move(tmp, FilePath(name));
+        }
+
+        public void SetToken(string token) =>
+            File.WriteAllBytes(FilePath("token.bin"), _protector.Protect(Encoding.UTF8.GetBytes((token ?? "").Trim())));
+
+        public string GetToken()
+        {
+            try { return Encoding.UTF8.GetString(_protector.Unprotect(File.ReadAllBytes(FilePath("token.bin")))); }
+            catch (Exception) { return null; }
+        }
+
+        public void SaveSnapshot(Snapshot snapshot) => Write("snapshot.json", snapshot);
+        public Snapshot LoadSnapshot() => Read<Snapshot>("snapshot.json");
+
+        public void LogToken(string evt, long at)
+        {
+            var log = evt == "set" ? new TokenLogEntry { SetAt = at } : TokenLog();
+            if (evt == "ok") log.LastOkAt = at;
+            if (evt == "invalid" && log.InvalidAt == null) log.InvalidAt = at;
+            Write("token-log.json", log);
+        }
+
+        public TokenLogEntry TokenLog() => Read<TokenLogEntry>("token-log.json") ?? new TokenLogEntry();
+
+        public Settings GetSettings() => Read<Settings>("settings.json") ?? new Settings();
+        public void SaveSettings(Settings settings) => Write("settings.json", settings);
+    }
+}
