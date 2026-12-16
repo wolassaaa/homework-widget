@@ -1,0 +1,195 @@
+{
+ "core_webservice_get_site_info": {
+  "userid": 42,
+  "sitename": "BU"
+ },
+ "core_enrol_get_users_courses": [
+  {
+   "id": 5,
+   "shortname": "COMP3015",
+   "fullname": "Database Systems"
+  },
+  {
+   "id": 9,
+   "shortname": "MATH2205",
+   "fullname": "Linear Algebra"
+  }
+ ],
+ "mod_assign_get_assignments": {
+  "courses": [
+   {
+    "id": 5,
+    "assignments": [
+     {
+      "id": 1001,
+      "cmid": 101,
+      "course": 5,
+      "name": "Essay draft",
+      "duedate": 172800
+     },
+     {
+      "id": 1002,
+      "cmid": 102,
+      "course": 5,
+      "name": "数据库作业 3",
+      "duedate": 18000
+     },
+     {
+      "id": 1003,
+      "cmid": 103,
+      "course": 5,
+      "name": "Project proposal",
+      "duedate": 3456000
+     }
+    ]
+   },
+   {
+    "id": 9,
+    "assignments": []
+   }
+  ]
+ },
+ "mod_quiz_get_quizzes_by_courses": {
+  "quizzes": [
+   {
+    "id": 2001,
+    "coursemodule": 201,
+    "course": 9,
+    "name": "Midterm Exam",
+    "timeclose": 345600
+   }
+  ]
+ },
+ "core_course_get_contents": {
+  "byParam": "courseid",
+  "values": {
+   "5": [
+    {
+     "modules": [
+      {
+       "id": 101,
+       "instance": 1001,
+       "modname": "assign",
+       "name": "Essay draft",
+       "url": "https://buelearning.hkbu.edu.hk/mod/assign/view.php?id=101",
+       "dates": [
+        {
+         "label": "Due:",
+         "timestamp": 172800
+        }
+       ]
+      },
+      {
+       "id": 102,
+       "instance": 1002,
+       "modname": "assign",
+       "name": "数据库作业 3",
+       "url": "https://buelearning.hkbu.edu.hk/mod/assign/view.php?id=102",
+       "dates": []
+      },
+      {
+       "id": 103,
+       "instance": 1003,
+       "modname": "assign",
+       "name": "Project proposal",
+       "url": "https://buelearning.hkbu.edu.hk/mod/assign/view.php?id=103",
+       "dates": []
+      },
+      {
+       "id": 150,
+       "instance": 1,
+       "modname": "forum",
+       "name": "News",
+       "url": "https://buelearning.hkbu.edu.hk/mod/forum/view.php?id=150"
+      }
+     ]
+    }
+   ],
+   "9": [
+    {
+     "modules": [
+      {
+       "id": 201,
+       "instance": 2001,
+       "modname": "quiz",
+       "name": "Midterm Exam",
+       "url": "https://buelearning.hkbu.edu.hk/mod/quiz/view.php?id=201",
+       "dates": []
+      },
+      {
+       "id": 301,
+       "instance": 3001,
+       "modname": "turnitintooltwo",
+       "name": "Reading reflection",
+       "url": "https://buelearning.hkbu.edu.hk/mod/turnitintooltwo/view.php?id=301",
+       "dates": [
+        {
+         "label": "Due date",
+         "timestamp": 518400
+        }
+       ]
+      },
+      {
+       "id": 302,
+       "instance": 3002,
+       "modname": "workshop",
+       "name": "Peer review",
+       "url": "https://buelearning.hkbu.edu.hk/mod/workshop/view.php?id=302",
+       "dates": []
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "core_calendar_get_action_events_by_timesort": {
+  "events": [
+   {
+    "id": 9001,
+    "modulename": "workshop",
+    "instance": 3002,
+    "timesort": 259200,
+    "course": {
+     "id": 9
+    }
+   },
+   {
+    "id": 9002,
+    "modulename": "assign",
+    "instance": 99999,
+    "timesort": 86400,
+    "course": {
+     "id": 5
+    }
+   }
+  ]
+ },
+ "mod_assign_get_submission_status": {
+  "byParam": "assignid",
+  "values": {
+   "1001": {
+    "lastattempt": {
+     "submission": {
+      "status": "submitted",
+      "timemodified": -10800
+     }
+    }
+   },
+   "1002": {
+    "lastattempt": {
+     "submission": {
+      "status": "draft"
+     }
+    }
+   }
+  }
+ },
+ "mod_quiz_get_user_attempts": {
+  "byParam": "quizid",
+  "values": {
+   "2001": {
+    "attempts": []
+   }
+  }
+ }
+}

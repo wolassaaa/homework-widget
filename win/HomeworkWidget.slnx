@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HomeworkWidget.Tests/HomeworkWidget.Tests.csproj" />
+  <Project Path="HomeworkWidget/HomeworkWidget.csproj" />
+</Solution>
