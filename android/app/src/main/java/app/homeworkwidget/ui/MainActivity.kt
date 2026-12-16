@@ -17,9 +17,9 @@ import androidx.lifecycle.lifecycleScope
 import app.homeworkwidget.BuildConfig
 import app.homeworkwidget.core.Links
 import app.homeworkwidget.core.MOODLE_SITE
-import app.homeworkwidget.core.PendingLogin
-import app.homeworkwidget.core.SchoolLoginException
+import app.homeworkwidget.core.LoginResult
 import app.homeworkwidget.core.SchoolLoginFlow
+import app.homeworkwidget.core.SchoolLoginSession
 import app.homeworkwidget.core.Settings
 import app.homeworkwidget.core.Snapshot
 import app.homeworkwidget.core.StoredState
@@ -106,26 +106,15 @@ class MainActivity : ComponentActivity() {
     private fun handleCallback(intent: Intent?) {
         val uri = intent?.data?.toString() ?: return
         if (!uri.startsWith(SchoolLoginFlow.SCHEME + "://")) return
+        // Reopened from Recents: Android hands back the old callback, which was already used.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         setIntent(Intent(this, MainActivity::class.java))
-        val store = AppGraph.store(this)
-        val pending = store.loadPendingLogin()
-        if (pending == null) {
-            reload("这个登录链接已经用过或过期了，请重新点“用学校账号登录”")
-            return
-        }
-        val text = try {
-            val token = SchoolLoginFlow(MOODLE_SITE, pending.passport, pending.startedAt).complete(uri, AppGraph.now())
-            store.clearPendingLogin()
-            store.setToken(token)
-            store.logToken("set", AppGraph.now())
-            screen = SCREEN_LIST
-            null
-        } catch (e: SchoolLoginException) {
-            when (e.code) {
-                "expired_flow" -> { store.clearPendingLogin(); "登录超过 10 分钟了，请重新点“用学校账号登录”" }
-                "wrong_flow" -> "这个登录链接不是这台手机发起的，已忽略"
-                else -> "学校返回的登录信息看不懂，可以改用手动粘贴令牌"
-            }
+        val text = when (SchoolLoginSession.finish(AppGraph.store(this), MOODLE_SITE, uri, AppGraph.now())) {
+            LoginResult.Ok -> { screen = SCREEN_LIST; null }
+            LoginResult.NoPendingLogin -> "这个登录链接已经用过了，需要的话请重新点“用学校账号登录”"
+            LoginResult.Expired -> "登录超过 10 分钟了，请重新点“用学校账号登录”"
+            LoginResult.WrongFlow -> "这个登录链接不是这台手机发起的，已忽略"
+            LoginResult.Invalid -> "学校返回的登录信息看不懂，可以改用手动粘贴令牌"
         }
         reload(text)
         if (text == null) refresh()
@@ -141,20 +130,14 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun schoolLogin() {
-            val store = AppGraph.store(this@MainActivity)
-            val pending = PendingLogin(SchoolLoginFlow.newPassport(), AppGraph.now())
-            store.savePendingLogin(pending)
-            val flow = SchoolLoginFlow(MOODLE_SITE, pending.passport, pending.startedAt)
+            val flow = SchoolLoginSession.start(AppGraph.store(this@MainActivity), MOODLE_SITE, AppGraph.now())
             reload("在浏览器里登录学校账号，完成后选“打开作业”")
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(flow.launchUrl)))
         }
 
         override fun saveToken(token: String) {
-            val store = AppGraph.store(this@MainActivity)
             if (token.isBlank()) { reload("令牌是空的"); return }
-            store.setToken(token)
-            store.logToken("set", AppGraph.now())
-            store.clearPendingLogin()
+            SchoolLoginSession.savePasted(AppGraph.store(this@MainActivity), token, AppGraph.now())
             screen = SCREEN_LIST
             reload("已保存，正在读取…")
             this@MainActivity.refresh()

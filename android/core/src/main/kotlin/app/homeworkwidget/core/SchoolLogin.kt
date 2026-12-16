@@ -69,3 +69,38 @@ class SchoolLoginFlow(site: String, val passport: String, startedAt: Long) {
         }
     }
 }
+
+enum class LoginResult { Ok, NoPendingLogin, Expired, WrongFlow, Invalid }
+
+/** A school login that survives the app being killed: the one-time passport waits in the store until the callback. */
+object SchoolLoginSession {
+    fun start(store: Store, site: String, now: Long): SchoolLoginFlow {
+        val flow = SchoolLoginFlow(site, SchoolLoginFlow.newPassport(), now)
+        store.savePendingLogin(PendingLogin(flow.passport, now))
+        return flow
+    }
+
+    /** A callback from someone else's login leaves ours pending; an expired one ends it. The token is only ever saved. */
+    fun finish(store: Store, site: String, uri: String?, now: Long): LoginResult {
+        val pending = store.loadPendingLogin() ?: return LoginResult.NoPendingLogin
+        val token = try {
+            SchoolLoginFlow(site, pending.passport, pending.startedAt).complete(uri, now)
+        } catch (e: SchoolLoginException) {
+            return when (e.code) {
+                "expired_flow" -> LoginResult.Expired.also { store.clearPendingLogin() }
+                "wrong_flow" -> LoginResult.WrongFlow
+                else -> LoginResult.Invalid
+            }
+        }
+        store.clearPendingLogin()
+        store.setToken(token)
+        store.logToken("set", now)
+        return LoginResult.Ok
+    }
+
+    fun savePasted(store: Store, token: String, now: Long) {
+        store.setToken(token)
+        store.logToken("set", now)
+        store.clearPendingLogin()
+    }
+}
