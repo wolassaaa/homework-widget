@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings as AndroidSettings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -57,6 +58,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Dark status-bar icons on the light theme, light ones on the dark theme (Android 15+ draws edge to edge).
+        enableEdgeToEdge()
         RefreshWorker.schedule(this)
         reload()
         screen = if (!ui.hasToken || intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_SETTINGS) SCREEN_SETTINGS else SCREEN_LIST

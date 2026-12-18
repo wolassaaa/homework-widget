@@ -1,5 +1,8 @@
 package app.homeworkwidget.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -157,7 +160,14 @@ private fun ItemRow(item: Item, now: Long, s: Strings, actions: ScreenActions) {
         Modifier.fillMaxWidth().clickable { actions.open(item.url) }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(mark, Modifier.width(24.dp), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = markColor)
+        if (mark == "○") {
+            // A drawn ring: phone fonts lack "○" and fall back to a tiny CJK glyph.
+            Box(Modifier.width(24.dp), contentAlignment = Alignment.CenterStart) {
+                Canvas(Modifier.size(14.dp)) { drawCircle(markColor, radius = size.minDimension / 2 - 0.9.dp.toPx(), style = Stroke(1.8.dp.toPx())) }
+            }
+        } else {
+            Text(mark, Modifier.width(24.dp), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = markColor)
+        }
         Column(Modifier.weight(1f)) {
             Text(item.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val meta = when {

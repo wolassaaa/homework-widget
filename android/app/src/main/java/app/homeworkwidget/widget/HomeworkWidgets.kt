@@ -23,7 +23,10 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.currentState
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
@@ -55,9 +58,17 @@ import app.homeworkwidget.ui.Palette
 import java.time.ZoneId
 
 object HomeworkWidgets {
+    /** Bumped on every refresh. The content reads it, so update() really recomposes each placed widget. */
+    val VERSION = longPreferencesKey("version")
+
     suspend fun updateAll(context: Context) {
-        HomeworkWidget().updateAll(context)
-        NextDueWidget().updateAll(context)
+        val manager = GlanceAppWidgetManager(context)
+        for (widget in listOf(HomeworkWidget(), NextDueWidget())) {
+            for (id in manager.getGlanceIds(widget.javaClass)) {
+                updateAppWidgetState(context, id) { it[VERSION] = (it[VERSION] ?: 0L) + 1 }
+                widget.update(context, id)
+            }
+        }
     }
 
     /** Read on every composition, so updateAll always shows what the last refresh stored. */
@@ -99,12 +110,15 @@ private fun Message(text: String, color: androidx.glance.unit.ColorProvider, onC
 
 @Composable
 private fun StatusMark(row: WidgetRow) {
-    val (glyph, color) = when {
-        row.kind == "exam" -> "○" to cp(Palette.Purple, Palette.PurpleOnDark)
-        row.status == "unknown" -> "?" to muted
-        else -> "○" to red
+    // A drawn ring, not the "○" character: phone fonts lack it and fall back to a tiny CJK glyph.
+    Box(GlanceModifier.width(18.dp), contentAlignment = Alignment.CenterStart) {
+        if (row.kind != "exam" && row.status == "unknown") {
+            Text("?", style = TextStyle(color = muted, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+        } else {
+            val color = if (row.kind == "exam") cp(Palette.Purple, Palette.PurpleOnDark) else red
+            Image(ImageProvider(R.drawable.ic_ring), contentDescription = null, modifier = GlanceModifier.size(14.dp), colorFilter = ColorFilter.tint(color))
+        }
     }
-    Text(glyph, modifier = GlanceModifier.width(18.dp), style = TextStyle(color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold))
 }
 
 @Composable
@@ -137,7 +151,10 @@ private fun ItemRow(row: WidgetRow) {
 /** 4×2 and larger: "N 项没交" and the open items, nearest first (scrolls when taller). */
 class HomeworkWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { ListWidgetContent(context, HomeworkWidgets.model(context), context.strings()) }
+        provideContent {
+            currentState(HomeworkWidgets.VERSION) // a state read: recompose when a refresh bumps it
+            ListWidgetContent(context, HomeworkWidgets.model(context), context.strings())
+        }
     }
 }
 
@@ -180,7 +197,10 @@ internal fun ListWidgetContent(context: Context, model: WidgetModel, s: Strings)
 /** 2×2: only the nearest deadline; the card's colour follows its urgency. */
 class NextDueWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { NextDueContent(context, HomeworkWidgets.model(context), context.strings()) }
+        provideContent {
+            currentState(HomeworkWidgets.VERSION)
+            NextDueContent(context, HomeworkWidgets.model(context), context.strings())
+        }
     }
 }
 
