@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作业小组件 · 问题清单</title>
+<style>
+  :root {
+    --bg: #f6f3f1; --card: #fffaf8; --text: #231f1e; --muted: #6f6663; --line: #e7dfdb;
+    --red: #a62c2b; --green: #2e7d4f; --amber: #9a6400; --blue: #2f5f9e; --violet: #6b4fa3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1a19; --card: #242221; --text: #efe9e6; --muted: #a8a09c; --line: #3a3634;
+      --red: #e0716d; --green: #6cc391; --amber: #e0b157; --blue: #8fb4ea; --violet: #b9a2ea; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+  h2 small { color: var(--muted); font-weight: normal; font-size: 13px; }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 10px 0; }
+  .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .title { font-weight: 600; flex: 1 1 260px; }
+  .tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .st { font-size: 12px; padding: 1px 9px; border-radius: 999px; font-weight: 600; white-space: nowrap; border: 1px solid currentColor; }
+  .fixed { color: var(--green); } .verify { color: var(--blue); } .todo { color: var(--amber); }
+  .decide { color: var(--violet); } .known { color: var(--muted); }
+  .item p { margin: 6px 0 0; color: var(--muted); }
+  .item p b { color: var(--text); font-weight: 600; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
+  code { font-family: Consolas, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>作业小组件 · 问题清单</h1>
+  <p class="sub">初期试用中收集到的问题。更新于 2026-12-19。版本：Windows 0.1.3 · 安卓 0.1.2 · iPad 脚本 0.1.1</p>
+  <div class="legend">
+    <span class="st fixed">已修</span><span>改好并在电脑上验证过</span>
+    <span class="st verify">待实测</span><span>改好了，要你在真机或真实账号上确认</span>
+    <span class="st decide">待你决定</span>
+    <span class="st todo">待做</span>
+    <span class="st known">已知限制</span>
+  </div>
+
+  <h2>要你拍板 <small>答案会改变做法</small></h2>
+
+  <div class="item">
+    <div class="head"><span class="title">"无截止时间"的条目太多，把真正要交的挤到了后面</span><span class="tag">三端</span><span class="st decide">待你决定</span></div>
+    <p>12 月 19 日读到的 22 项未交里，<b>22 项全都没有截止时间</b>：迟交箱（Late Submission）、学术诚信小测、Turnitin 提交箱等，很多其实不用再管。现在它们全算进"还剩 N 项"。可选做法：默认把它们收成一行"无截止时间 N 项（点开看）"，并且不计入顶部的数字；或者保持现状。</p>
+  </div>
+
+  <h2>Windows</h2>
+
+  <div class="item">
+    <div class="head"><span class="title">标题写"还剩 22 项未交"，下面却显示"没有要交的作业"</span><span class="tag">0.1.3</span><span class="st fixed">已修</span></div>
+    <p>按时间分组的视图漏掉了没有截止时间的条目。现在它们放在最后一组"无截止时间"。安卓和 iPad 本来就会显示。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">学校登录后像是失败了：浏览器停在错误页，小组件快一分钟没反应</span><span class="tag">0.1.3</span><span class="st fixed">已修</span></div>
+    <p>令牌其实已经拿到了（02:11:04），只是第一次读取作业用了约 53 秒，期间没有任何提示。现在收到登录后会立刻显示"已收到学校登录，正在读取作业……浏览器窗口可以关掉了"。浏览器最后那个 <code>invalid_request</code> 错误页是学校系统多跳了一次，不影响结果。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">读取作业太慢（约 53 秒）</span><span class="tag">0.1.3</span><span class="st verify">待实测</span></div>
+    <p>改成同时读几门课（最多 4 个请求同时进行，每次请求的发出时间仍然至少隔 150 毫秒，学校服务器的压力不变）。预计能明显变快，要你下次点刷新时感受一下。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">往下滚动时，列表文字盖到了标题栏上</span><span class="tag">0.1.3</span><span class="st fixed">已修</span></div>
+    <p>改成最后再画标题栏，并铺上不透明的底色。滚到和你截图相同的位置验证过。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">刚打开时误报"连不上 Moodle，显示的是旧数据"</span><span class="tag">0.1.3</span><span class="st fixed">已修</span></div>
+    <p>第一次读取完成前，状态改为"读取中"，不再显示"连不上"。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">像电脑管家那样的悬浮条</span><span class="tag">以后</span><span class="st todo">待做</span></div>
+    <p>平时只是一条很小的悬浮窗，比如"3 项没交 · 最近 5 小时"，可以拖到屏幕任意位置；点开后打开一个本地 HTML 网页，在里面看完整的列表和详情。你说不急，排在这批问题之后。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">学校登录用的独立 Edge 窗口，第一次打开时导入了平时浏览器的历史记录</span><span class="tag">待查</span><span class="st todo">待做</span></div>
+    <p>不影响功能，那个窗口的数据只保存在你自己电脑上（<code>%LOCALAPPDATA%\HomeworkWidget\SchoolBrowser</code>）。我会查一下怎么让它不导入，保持这个窗口干净。</p>
+  </div>
+
+  <h2>安卓（荣耀）</h2>
+
+  <div class="item">
+    <div class="head"><span class="title">在桌面上找不到"作业"小组件</span><span class="tag">0.1.2</span><span class="st verify">待实测</span></div>
+    <p>MagicOS 7 及以上，第三方 app 的小组件不在"卡片"列表里，要这样找：<b>双指捏合桌面 → 桌面卡片 → 底部"经典小工具" → 作业</b>。0.1.2 在设置页加了"放到桌面"两个按钮，可以直接调出系统的放置窗口；还给小组件加了预览图，免得在列表里显示成空白。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">手机上学校登录很慢、登录不上</span><span class="tag">0.1.2</span><span class="st verify">待实测</span></div>
+    <p>两种可能：一是学校登录要经过好几次跳转和 Duo 验证，有的浏览器会拦下最后跳回 app 的那一步；二是拿到令牌后第一次读取很慢。0.1.2 一是同时读几门课，二是在登录进行中时提示：<b>没跳回来就再点一次"重新打开登录页"</b>，因为已经登录过，这次会直接跳回来。还不行可以换 Chrome 或 Edge 当默认浏览器，或者手动粘贴令牌。</p>
+  </div>
+
+  <h2>数据</h2>
+
+  <div class="item">
+    <div class="head"><span class="title">5 个测验的"交没交"读取失败，显示为状态未知</span><span class="tag">三端</span><span class="st todo">待做</span></div>
+    <p>Moodle 对这几个测验的尝试记录查询返回了错误，可能是测验还没开放，或者设置了访问限制。目前标成"状态未知"（问号），不会漏掉。之后在 Windows 版里记下错误代码，再判断要不要特殊处理。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">Turnitin 作业读不到"交没交"</span><span class="tag">三端</span><span class="st known">已知限制</span></div>
+    <p>Moodle 没有提供 Turnitin 提交状态的接口，只能列出来并标成"状态未知"。</p>
+  </div>
+
+  <h2>iPad</h2>
+
+  <div class="item">
+    <div class="head"><span class="title">还没在真机上试过</span><span class="tag">0.1.1</span><span class="st verify">待实测</span></div>
+    <p>脚本在电脑上模拟 Scriptable 跑通了，排版和刷新要在 iPad 上确认。</p>
+  </div>
+
+  <footer>本清单位于 <code>D:\codex project\homework-widget\docs\问题清单.html</code>，直接用浏览器打开就行。发现新问题告诉 Claude，会更新到这里。</footer>
+</main>
+</body>
+</html>
