@@ -3,6 +3,7 @@ package app.homeworkwidget.core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
@@ -59,5 +60,15 @@ class StringsTest {
         }
         assertFalse(cjk.containsMatchIn(Strings.ENGLISH.tokenLog("1/2 03:04", "—", null)))
         assertFalse(cjk.containsMatchIn(Strings.ENGLISH.fetchedAt("1/2 03:04")))
+    }
+
+    @Test
+    fun widgetPlacementHelpNamesTheHonorPathInBothLanguages() {
+        assertTrue(Strings.CHINESE.widgetHelp.contains("经典小工具"))
+        assertTrue(Strings.ENGLISH.widgetHelp.contains("Classic widgets"))
+        assertTrue(Strings.CHINESE.addListWidget.contains("4×2"))
+        assertTrue(Strings.ENGLISH.addNextWidget.contains("2×2"))
+        assertTrue(Strings.CHINESE.loginNoReturnHelp.contains("手动粘贴"))
+        assertTrue(Strings.ENGLISH.pinUnsupported.isNotBlank())
     }
 }

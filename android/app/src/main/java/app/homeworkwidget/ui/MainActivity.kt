@@ -1,6 +1,9 @@
 package app.homeworkwidget.ui
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
+import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
@@ -27,6 +30,8 @@ import app.homeworkwidget.core.StoredState
 import app.homeworkwidget.core.TokenLog
 import app.homeworkwidget.data.AppGraph
 import app.homeworkwidget.data.RefreshWorker
+import app.homeworkwidget.widget.HomeworkWidgetReceiver
+import app.homeworkwidget.widget.NextDueWidgetReceiver
 import kotlinx.coroutines.launch
 
 /** What the two pages draw. Rebuilt from the store after every change. */
@@ -159,6 +164,14 @@ class MainActivity : ComponentActivity() {
             if (on && store.getToken() == null) store.setToken("demo")
             reload(null)
             this@MainActivity.refresh()
+        }
+
+        override fun addWidget(kind: String) {
+            val manager = AppWidgetManager.getInstance(this@MainActivity)
+            val receiver = if (kind == "next") NextDueWidgetReceiver::class.java else HomeworkWidgetReceiver::class.java
+            val placed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported &&
+                runCatching { manager.requestPinAppWidget(ComponentName(this@MainActivity, receiver), null, null) }.getOrDefault(false)
+            if (!placed) reload(strings().pinUnsupported)
         }
 
         override fun openAppSettings() {

@@ -1,5 +1,10 @@
 package app.homeworkwidget.core
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.JsonElement
 
 /** Spec §7: gathers assignments, quizzes and other dated activities into one deduplicated list. */
@@ -23,17 +28,31 @@ object Collector {
         return found.singleOrNull()
     }
 
+    /** At most this many Moodle requests in flight; MoodleClient still spaces their starts. */
+    const val MAX_CONCURRENT = 4
+
+    private suspend fun <T> inParallel(jobs: List<suspend () -> T>): List<T> = coroutineScope {
+        val gate = Semaphore(MAX_CONCURRENT)
+        jobs.map { job -> async { gate.withPermit { job() } } }.awaitAll()
+    }
+
     suspend fun collect(client: MoodleCaller, siteUrl: String, now: Long, keywords: List<String>): Snapshot {
         val site = siteUrl.trimEnd('/')
         val errors = mutableListOf<String>()
 
-        suspend fun read(fn: String, p: Map<String, Any?>, label: String): JsonElement? = try {
-            client.call(fn, p)
+        // Run side by side; failures are recorded afterwards, in order, so errors read the same as one by one.
+        suspend fun tryRead(fn: String, p: Map<String, Any?>): Pair<JsonElement?, Boolean> = try {
+            client.call(fn, p) to false
         } catch (e: TokenInvalidException) {
             throw e
         } catch (e: Exception) {
-            errors += label
-            null
+            null to true
+        }
+
+        suspend fun read(fn: String, p: Map<String, Any?>, label: String): JsonElement? {
+            val (body, failed) = tryRead(fn, p)
+            if (failed) errors += label
+            return body
         }
 
         val info = client.call("core_webservice_get_site_info")
@@ -72,8 +91,10 @@ object Collector {
             q.field("id").long()?.let { instanceOf["quiz:$cmid"] = it; cmidOfInstance["quiz:$it"] = cmid }
         }
 
-        for (courseId in courseIds) {
-            val sections = read("core_course_get_contents", mapOf("courseid" to courseId), "contents:$courseId")
+        val contents = inParallel(courseIds.map { id -> suspend { tryRead("core_course_get_contents", mapOf("courseid" to id)) } })
+        for ((index, courseId) in courseIds.withIndex()) {
+            val (sections, failed) = contents[index]
+            if (failed) errors += "contents:$courseId"
             for (section in sections.arr().orEmpty()) for (m in section.field("modules").arr().orEmpty()) {
                 val modname = m.field("modname").str() ?: continue
                 val name = m.field("name").str() ?: continue
@@ -96,12 +117,18 @@ object Collector {
         }
 
         val kept = records.values.filter { r -> r.dueAt.let { it == null || (it >= now - PAST_WINDOW && it <= now + FUTURE_WINDOW) } }
-        for (r in kept) {
-            val inst = instanceOf[r.item.id] ?: continue
-            when (r.item.modname) {
-                "assign" -> r.status = Classify.assignStatus(read("mod_assign_get_submission_status", mapOf("assignid" to inst), "status:${r.item.id}"))
-                "quiz" -> r.status = Classify.quizStatus(read("mod_quiz_get_user_attempts", mapOf("quizid" to inst, "status" to "all"), "status:${r.item.id}"))
+        val checkable = kept.filter { instanceOf[it.item.id] != null && (it.item.modname == "assign" || it.item.modname == "quiz") }
+        val statuses = inParallel(checkable.map { r ->
+            val inst = instanceOf.getValue(r.item.id)
+            suspend {
+                if (r.item.modname == "assign") tryRead("mod_assign_get_submission_status", mapOf("assignid" to inst))
+                else tryRead("mod_quiz_get_user_attempts", mapOf("quizid" to inst, "status" to "all"))
             }
+        })
+        for ((index, r) in checkable.withIndex()) {
+            val (body, failed) = statuses[index]
+            if (failed) errors += "status:${r.item.id}"
+            r.status = if (r.item.modname == "assign") Classify.assignStatus(body) else Classify.quizStatus(body)
         }
 
         val items = kept.map { it.item.copy(dueAt = it.dueAt, status = it.status) }

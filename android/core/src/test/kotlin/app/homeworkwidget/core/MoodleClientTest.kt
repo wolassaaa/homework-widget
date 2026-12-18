@@ -1,5 +1,6 @@
 package app.homeworkwidget.core
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,6 +56,16 @@ class MoodleClientTest {
         t += 40
         c.call("core_webservice_get_site_info")
         assertEquals(listOf(110L), waits)
+    }
+
+    @Test
+    fun callsMadeAtTheSameTimeStillStart150msApart() = runTest {
+        val waits = mutableListOf<Long>()
+        val c = make(sleep = { waits += it }, now = { 1000L }) { _, _ -> 200 to "{}" }
+        kotlinx.coroutines.coroutineScope {
+            repeat(3) { launch { c.call("core_webservice_get_site_info") } }
+        }
+        assertEquals(listOf(150L, 300L), waits.sorted())
     }
 
     @Test

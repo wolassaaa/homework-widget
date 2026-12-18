@@ -26,19 +26,25 @@ class MoodleClient(
     private val nowMs: () -> Long,
 ) : MoodleCaller {
     private val endpoint = siteUrl.trimEnd('/') + "/webservice/rest/server.php"
-    private var last: Long? = null
+    private var next: Long? = null
+    private val gate = Any()
 
     override suspend fun call(fn: String, params: Map<String, Any?>): JsonElement {
         if (fn !in ALLOWED_FUNCTIONS) throw NotAllowedException(fn)
-        last?.let { val wait = MIN_INTERVAL_MS - (nowMs() - it); if (wait > 0) sleep(wait) }
+        // Each call books its start time, so calls made at once still go out MIN_INTERVAL_MS apart.
+        val wait = synchronized(gate) {
+            val now = nowMs()
+            val start = next?.let { maxOf(now, it) } ?: now
+            next = start + MIN_INTERVAL_MS
+            start - now
+        }
+        if (wait > 0) sleep(wait)
         val form = linkedMapOf("wstoken" to token, "wsfunction" to fn, "moodlewsrestformat" to "json")
         for ((k, v) in params) flatten(k, v, form)
         val (status, text) = try {
             post(endpoint, form)
         } catch (e: Exception) {
             throw MoodleException(fn, "network") // never chain: the inner error may echo the token
-        } finally {
-            last = nowMs()
         }
         if (status !in 200..299) throw MoodleException(fn, "http_$status")
         val body = try {

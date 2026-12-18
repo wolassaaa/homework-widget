@@ -36,6 +36,7 @@ object NoActions : ScreenActions {
     override fun saveKeywords(text: String) {}
     override fun setDemo(on: Boolean) {}
     override fun openAppSettings() {}
+    override fun addWidget(kind: String) {}
 }
 
 /** Fixed moment (2025-12-16 16:00 HKT) so recorded screenshots can be verified on any later run. */
@@ -64,6 +65,7 @@ class ScreensLightTest {
     @Test fun list() = paparazzi.snapshot { Themed { ListScreen(withData, NoActions) } }
     @Test fun listNoToken() = paparazzi.snapshot { Themed { ListScreen(UiState(), NoActions) } }
     @Test fun settings() = paparazzi.snapshot { Themed { SettingsScreen(withData.copy(message = "已保存，正在读取…"), NoActions) } }
+    @Test fun settingsLoginPending() = paparazzi.snapshot { Themed { SettingsScreen(withData.copy(loginPending = true, message = "在浏览器里登录学校账号，完成后选“打开作业”"), NoActions) } }
 }
 
 private val en = Strings.ENGLISH

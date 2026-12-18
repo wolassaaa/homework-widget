@@ -1,6 +1,8 @@
 package app.homeworkwidget.core
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -92,5 +94,36 @@ class CollectorTest {
         assertEquals(100L, Collector.moduleDue(m("截止日期：" to 100L)))
         assertEquals(null, Collector.moduleDue(m("Due" to 100L, "Closes" to 200L)))
         assertEquals(null, Collector.moduleDue(m("Opened" to 100L)))
+    }
+
+    private class SlowCaller : MoodleCaller {
+        private val inner = fakeCaller()
+        private val random = java.util.Random(7)
+        private var inFlight = 0
+        var maxInFlight = 0
+        override suspend fun call(fn: String, params: Map<String, Any?>): JsonElement {
+            inFlight++
+            maxInFlight = maxOf(maxInFlight, inFlight)
+            try {
+                delay(20L + random.nextInt(40))
+                return inner.call(fn, params)
+            } finally { inFlight-- }
+        }
+    }
+
+    @Test
+    fun readsCoursesAndStatusesSeveralAtATimeButNeverMoreThanFour() = runTest {
+        val slow = SlowCaller()
+        Collector.collect(slow, SITE, NOW, Classify.DEFAULT_EXAM_KEYWORDS)
+        assertEquals(4, Collector.MAX_CONCURRENT)
+        assertTrue("max in flight ${slow.maxInFlight}", slow.maxInFlight in 2..Collector.MAX_CONCURRENT)
+    }
+
+    @Test
+    fun slowAndOutOfOrderRepliesGiveTheSameSnapshot() = runTest {
+        val quick = run(fakeCaller())
+        val slow = Collector.collect(SlowCaller(), SITE, NOW, Classify.DEFAULT_EXAM_KEYWORDS)
+        assertEquals(quick.items, slow.items)
+        assertEquals(quick.errors, slow.errors)
     }
 }

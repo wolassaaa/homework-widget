@@ -191,6 +191,10 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
             Button(onClick = actions::schoolLogin, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Text(if (ui.loginPending) s.schoolLoginReopen else s.schoolLogin, fontSize = 15.sp)
             }
+            if (ui.loginPending) {
+                Spacer(Modifier.height(8.dp))
+                Text(s.loginNoReturnHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Spacer(Modifier.height(16.dp))
             Text(s.pasteHeading, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Text(
@@ -201,6 +205,12 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
             OutlinedSecureTextField(token, Modifier.fillMaxWidth(), placeholder = { Text(s.pastePlaceholder) })
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { actions.saveToken(token.text.toString()); token.clearText() }, modifier = Modifier.fillMaxWidth()) { Text(s.saveAndRefresh) }
+        }
+        Section(s.widgetHeading) {
+            Text(s.widgetHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { actions.addWidget("list") }, modifier = Modifier.fillMaxWidth()) { Text(s.addListWidget) }
+            OutlinedButton(onClick = { actions.addWidget("next") }, modifier = Modifier.fillMaxWidth()) { Text(s.addNextWidget) }
         }
         Section(s.keywordsHeading) {
             Text(s.keywordsHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -58,6 +58,18 @@ class Strings private constructor(private val zh: Boolean) {
     val keywordsHeading get() = t("考试关键词", "Exam keywords")
     val keywordsHelp get() = t("名字里有这些词的算考试，标紫色。用逗号隔开。", "Names containing these words count as exams (purple). Separate with commas.")
     val saveKeywords get() = t("保存关键词", "Save keywords")
+    val widgetHeading get() = t("放到桌面", "Put it on your home screen")
+    val widgetHelp get() = t(
+        "点下面的按钮，系统会弹出放置窗口。如果没有弹出：双指在桌面上捏合 → 桌面卡片 → 底部“经典小工具” → 作业。",
+        "Tap a button below and your phone offers to place it. If nothing appears: pinch the home screen → Home screen cards → Classic widgets at the bottom → Homework.",
+    )
+    val addListWidget get() = t("放 4×2 列表小组件", "Add the 4×2 list widget")
+    val addNextWidget get() = t("放 2×2 最近截止小组件", "Add the 2×2 due-next widget")
+    val pinUnsupported get() = t("这个桌面不支持一键放置，请按上面的路径手动添加。", "This home screen can't place widgets for apps. Add it by hand as described above.")
+    val loginNoReturnHelp get() = t(
+        "浏览器登录完没有跳回来？再点一次上面的按钮：已经登录过的话，会直接跳回作业。还不行就用下面的手动粘贴。",
+        "Signed in but the browser didn't come back? Tap the button above again: you're already signed in, so it comes straight back. If not, paste a token below.",
+    )
     val backgroundHeading get() = t("让小组件按时刷新", "Keep the widget refreshing")
     val backgroundHelp get() = t(
         "荣耀手机会关掉后台的 app。打开下面的页面，把“自启动”和“后台活动”都允许，电池优化选“不允许”。",
