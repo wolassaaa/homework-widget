@@ -11,6 +11,12 @@ namespace HomeworkWidget.Core
         public List<Item> Items { get; set; } = new List<Item>();
     }
 
+    public class TimeGroup
+    {
+        public string Code { get; set; }
+        public List<Item> Items { get; set; } = new List<Item>();
+    }
+
     public static class Present
     {
         private const long Min = 60, Hour = 3600, Day = 86400;
@@ -68,6 +74,17 @@ namespace HomeworkWidget.Core
             items.Select((item, index) => new { item, index })
                 .OrderBy(x => IsPending(x.item) ? 0 : 1).ThenBy(x => DueKey(x.item)).ThenBy(x => x.index)
                 .Select(x => x.item).ToList();
+
+        /// <summary>Items by how soon they are due, in BucketOrder; items with no due date last, under "none". Empty groups are left out.</summary>
+        public static List<TimeGroup> GroupByTime(IEnumerable<Item> items, long now, int tzOffsetMinutes)
+        {
+            var sorted = SortItems(items);
+            var groups = BucketOrder
+                .Select(code => new TimeGroup { Code = code, Items = sorted.Where(i => i.DueAt.HasValue && Bucket(i.DueAt.Value, now, tzOffsetMinutes) == code).ToList() })
+                .ToList();
+            groups.Add(new TimeGroup { Code = "none", Items = sorted.Where(i => !i.DueAt.HasValue).ToList() });
+            return groups.Where(g => g.Items.Count > 0).ToList();
+        }
 
         public static List<CourseGroup> GroupByCourse(IEnumerable<Item> items)
         {

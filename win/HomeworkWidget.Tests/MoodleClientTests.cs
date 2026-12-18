@@ -45,6 +45,16 @@ public class MoodleClientTests
     }
 
     [Fact]
+    public async Task CallsMadeAtTheSameTimeStillStart150msApart()
+    {
+        var waits = new List<int>();
+        var c = Make((u, f) => Task.FromResult<object>(J.Parse("{}")), sleep: ms => { lock (waits) waits.Add(ms); return Task.CompletedTask; }, now: () => 1000);
+        await Task.WhenAll(c.Call("core_webservice_get_site_info"), c.Call("core_webservice_get_site_info"), c.Call("core_webservice_get_site_info"));
+        waits.Sort();
+        Assert.Equal(new[] { 150, 300 }, waits);
+    }
+
+    [Fact]
     public async Task MapsInvalidTokenAndOtherExceptions()
     {
         var bad = Make((u, f) => Task.FromResult(J.Parse("{\"exception\":\"moodle_exception\",\"errorcode\":\"invalidtoken\"}")));

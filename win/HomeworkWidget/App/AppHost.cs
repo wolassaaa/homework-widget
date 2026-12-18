@@ -28,7 +28,7 @@ namespace HomeworkWidget.App
             var snapshot = _store.LoadSnapshot();
             Current = new RefreshResult
             {
-                State = string.IsNullOrEmpty(_store.GetToken()) ? "no_token" : "stale",
+                State = string.IsNullOrEmpty(_store.GetToken()) ? "no_token" : "loading", // until the first refresh says otherwise
                 Snapshot = snapshot, StaleSince = snapshot?.FetchedAt,
             };
         }
@@ -102,6 +102,8 @@ namespace HomeworkWidget.App
                 }
                 var token = flow.Complete(uri, NowSeconds());
                 _loginFlow = null;
+                LoginStatus = Tx.LoginReading;
+                StateChanged?.Invoke();
                 await SetToken(token);
                 LoginConnected = Current.State == "ok";
                 LoginStatus = Current.State == "ok" ? Tx.LoginConnected

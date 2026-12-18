@@ -43,6 +43,7 @@ namespace HomeworkWidget.Core
         public string NotInvalid { get; private set; }
         public string LoginOpened { get; private set; }
         public string LoginTimeout { get; private set; }
+        public string LoginReading { get; private set; }
         public string LoginConnected { get; private set; }
         public string LoginRejected { get; private set; }
         public string LoginOffline { get; private set; }
@@ -111,6 +112,7 @@ namespace HomeworkWidget.Core
             NotInvalid = "未失效",
             LoginOpened = "已打开学校登录窗口。登录完成后浏览器会问要不要打开作业小组件，选“打开”。10 分钟内有效。",
             LoginTimeout = "10 分钟内没有收到学校的回传，请重新点“用学校账号登录”。",
+            LoginReading = "已收到学校登录，正在读取作业，第一次大约要一分钟。浏览器窗口可以关掉了，里面如果显示错误页也不用管。",
             LoginConnected = "学校账号已连接。",
             LoginRejected = "学校登录完成，但 Moodle 不接受这个令牌。请再试一次，或改用下面的手动粘贴。",
             LoginOffline = "已拿到令牌，但暂时连不上 Moodle，稍后会自动重试。",
@@ -124,7 +126,7 @@ namespace HomeworkWidget.Core
             _days = n => n + " 天",
             _daysHours = (d, h) => d + " 天 " + h + " 时",
             _overdue = span => "已过期 " + span,
-            _bucket = code => code == "overdue" ? "已过期" : code == "today" ? "今天" : code == "week" ? "本周" : "之后",
+            _bucket = code => code == "overdue" ? "已过期" : code == "today" ? "今天" : code == "week" ? "本周" : code == "none" ? "无截止时间" : "之后",
             _kind = kind => kind == "quiz" ? "测验" : kind == "exam" ? "考试" : "作业",
             _leftTitle = n => "还剩 " + n + " 项未交",
             _coursesTitle = n => "按科目 · " + n + " 项未交",
@@ -167,6 +169,7 @@ namespace HomeworkWidget.Core
             NotInvalid = "Still valid",
             LoginOpened = "School sign-in window opened. When you're done, the browser asks whether to open Homework Widget: choose Open. Valid for 10 minutes.",
             LoginTimeout = "Nothing came back from the school within 10 minutes. Click \"Sign in with school account\" again.",
+            LoginReading = "Got your school sign-in. Reading your homework; the first time takes about a minute. You can close the browser window, even if it shows an error page.",
             LoginConnected = "School account connected.",
             LoginRejected = "Signed in, but Moodle didn't accept the token. Try again, or paste a token below.",
             LoginOffline = "Got the token, but can't reach Moodle right now. Retrying soon.",
@@ -180,7 +183,7 @@ namespace HomeworkWidget.Core
             _days = n => n + " d",
             _daysHours = (d, h) => d + " d " + h + " h",
             _overdue = span => span + " overdue",
-            _bucket = code => code == "overdue" ? "Overdue" : code == "today" ? "Today" : code == "week" ? "This week" : "Later",
+            _bucket = code => code == "overdue" ? "Overdue" : code == "today" ? "Today" : code == "week" ? "This week" : code == "none" ? "No due date" : "Later",
             _kind = kind => kind == "quiz" ? "Quiz" : kind == "exam" ? "Exam" : "Assignment",
             _leftTitle = n => n + " to hand in",
             _coursesTitle = n => "By course · " + n + " left",

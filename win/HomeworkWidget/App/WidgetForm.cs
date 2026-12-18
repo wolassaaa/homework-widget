@@ -265,8 +265,29 @@ namespace HomeworkWidget.App
             var items = Items;
             var left = items.Count(Present.IsPending);
 
-            // header
             var hh = HeaderHeight;
+            _settings.Visible = _view == "settings";
+            _rows.Clear();
+            if (_view == "settings") { PaintChrome(g, left); return; }
+
+            _contentRect = new Rectangle(0, hh + BannerHeight, ClientSize.Width, ClientSize.Height - hh - BannerHeight);
+            g.SetClip(_contentRect);
+            var y = _contentRect.Top + P(6) - _scroll;
+            if (_view == "courses") y = PaintCourses(g, items, now, y);
+            else y = PaintWidget(g, items, now, y);
+            _contentHeight = y + _scroll - _contentRect.Top + P(10);
+            g.ResetClip();
+            PaintChrome(g, left);
+            using (var pen = new Pen(_t.Line)) g.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+        }
+
+        /// <summary>Header and banner, painted after the list on an opaque ground so scrolled rows never show through.</summary>
+        private void PaintChrome(Graphics g, int left)
+        {
+            var hh = HeaderHeight;
+            var now = AppHost.NowSeconds();
+            using (var ground = new SolidBrush(_t.Back)) g.FillRectangle(ground, 0, 0, ClientSize.Width, hh + BannerHeight);
+            // header
             using (var seal = new SolidBrush(_t.Red)) g.FillRectangle(seal, P(12), hh / 2 - P(4.5f), P(9), P(9));
             var title = _view == "settings" ? Tx.Settings : _view == "courses" ? Tx.CoursesTitle(left) : Tx.LeftTitle(left);
             var titleSize = TextRenderer.MeasureText(g, title, _fTitle, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
@@ -296,18 +317,6 @@ namespace HomeworkWidget.App
                 TextRenderer.DrawText(g, banner, _fMeta, Rectangle.Inflate(_bannerRect, -P(12), 0), _t.BannerText, Line);
             }
 
-            _settings.Visible = _view == "settings";
-            _rows.Clear();
-            if (_view == "settings") return;
-
-            _contentRect = new Rectangle(0, hh + BannerHeight, ClientSize.Width, ClientSize.Height - hh - BannerHeight);
-            g.SetClip(_contentRect);
-            var y = _contentRect.Top + P(6) - _scroll;
-            if (_view == "courses") y = PaintCourses(g, items, now, y);
-            else y = PaintWidget(g, items, now, y);
-            _contentHeight = y + _scroll - _contentRect.Top + P(10);
-            g.ResetClip();
-            using (var pen = new Pen(_t.Line)) g.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
         }
 
         private int PaintEmpty(Graphics g, int y)
@@ -318,16 +327,14 @@ namespace HomeworkWidget.App
 
         private int PaintWidget(Graphics g, List<Item> items, long now, int y)
         {
-            var dated = Present.SortItems(items.Where(i => i.DueAt.HasValue));
-            if (dated.Count == 0) return PaintEmpty(g, y);
             var tz = (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalMinutes;
-            foreach (var bucket in Present.BucketOrder)
+            var groups = Present.GroupByTime(items, now, tz);
+            if (groups.Count == 0) return PaintEmpty(g, y);
+            foreach (var group in groups)
             {
-                var inBucket = dated.Where(i => Present.Bucket(i.DueAt.Value, now, tz) == bucket).ToList();
-                if (inBucket.Count == 0) continue;
-                TextRenderer.DrawText(g, Tx.Bucket(bucket), _fSmall, new Rectangle(P(12), y, ClientSize.Width, P(26)), _t.Muted, Line | TextFormatFlags.Bottom);
+                TextRenderer.DrawText(g, Tx.Bucket(group.Code), _fSmall, new Rectangle(P(12), y, ClientSize.Width, P(26)), _t.Muted, Line | TextFormatFlags.Bottom);
                 y += P(28);
-                foreach (var item in inBucket) y = PaintRow(g, item, now, P(6), y, ClientSize.Width - P(12));
+                foreach (var item in group.Items) y = PaintRow(g, item, now, P(6), y, ClientSize.Width - P(12));
             }
             return y;
         }

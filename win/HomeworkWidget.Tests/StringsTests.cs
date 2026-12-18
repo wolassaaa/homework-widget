@@ -42,6 +42,8 @@ public class StringsTests
     {
         Assert.Equal(new[] { "已过期", "今天", "本周", "之后" }, Present.BucketOrder.Select(Strings.Chinese.Bucket));
         Assert.Equal(new[] { "Overdue", "Today", "This week", "Later" }, Present.BucketOrder.Select(Strings.English.Bucket));
+        Assert.Equal("无截止时间", Strings.Chinese.Bucket("none"));
+        Assert.Equal("No due date", Strings.English.Bucket("none"));
     }
 
     [Fact]

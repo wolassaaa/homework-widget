@@ -43,7 +43,8 @@ namespace HomeworkWidget.Core
         private readonly Func<string, IDictionary<string, string>, Task<object>> _post;
         private readonly Func<int, Task> _sleep;
         private readonly Func<long> _nowMs;
-        private long? _last;
+        private long? _next;
+        private readonly object _gate = new object();
 
         public MoodleClient(string siteUrl, string token, Func<string, IDictionary<string, string>, Task<object>> post, Func<int, Task> sleep, Func<long> nowMs)
         {
@@ -54,11 +55,16 @@ namespace HomeworkWidget.Core
         public async Task<object> Call(string fn, IDictionary<string, object> parameters = null)
         {
             if (!AllowedFunctions.Contains(fn)) throw new NotAllowedException(fn);
-            if (_last.HasValue)
+            long wait;
+            lock (_gate)
             {
-                var wait = MinIntervalMs - (_nowMs() - _last.Value);
-                if (wait > 0) await _sleep((int)wait).ConfigureAwait(false);
+                // Each call books its start time, so calls made at once still go out MinIntervalMs apart.
+                var now = _nowMs();
+                var start = _next.HasValue ? Math.Max(now, _next.Value) : now;
+                _next = start + MinIntervalMs;
+                wait = start - now;
             }
+            if (wait > 0) await _sleep((int)wait).ConfigureAwait(false);
             var form = new Dictionary<string, string> { ["wstoken"] = _token, ["wsfunction"] = fn, ["moodlewsrestformat"] = "json" };
             if (parameters != null) foreach (var kv in parameters) Flatten(kv.Key, kv.Value, form);
             object body;
@@ -69,10 +75,6 @@ namespace HomeworkWidget.Core
             catch (Exception)
             {
                 throw new MoodleException(fn, "network"); // never chain: the inner error may echo the token
-            }
-            finally
-            {
-                _last = _nowMs();
             }
             var exception = J.Get(body, "exception");
             if (exception != null)

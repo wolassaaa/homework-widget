@@ -92,4 +92,39 @@ public class CollectorTests
         c2.Overrides["mod_assign_get_submission_status"] = p => throw new TokenInvalidException();
         await Assert.ThrowsAsync<TokenInvalidException>(() => Run(c2));
     }
+
+    private sealed class SlowCaller : IMoodleCaller
+    {
+        private readonly FakeCaller _inner = new FakeCaller();
+        private readonly System.Random _random = new System.Random(7);
+        private int _inFlight;
+        public int MaxInFlight;
+        public async Task<object> Call(string fn, System.Collections.Generic.IDictionary<string, object> parameters = null)
+        {
+            var now = System.Threading.Interlocked.Increment(ref _inFlight);
+            lock (this) { if (now > MaxInFlight) MaxInFlight = now; }
+            int wait; lock (_random) wait = 20 + _random.Next(40);
+            await Task.Delay(wait).ConfigureAwait(false);
+            try { return await _inner.Call(fn, parameters).ConfigureAwait(false); }
+            finally { System.Threading.Interlocked.Decrement(ref _inFlight); }
+        }
+    }
+
+    [Fact]
+    public async Task ReadsCoursesAndStatusesSeveralAtATimeButNeverMoreThanFour()
+    {
+        var slow = new SlowCaller();
+        await Collector.Collect(slow, Site, Now, Classify.DefaultExamKeywords);
+        Assert.InRange(slow.MaxInFlight, 2, Collector.MaxConcurrent);
+        Assert.Equal(4, Collector.MaxConcurrent);
+    }
+
+    [Fact]
+    public async Task SlowAndOutOfOrderRepliesGiveTheSameSnapshot()
+    {
+        var quick = await Run(new FakeCaller());
+        var slow = await Collector.Collect(new SlowCaller(), Site, Now, Classify.DefaultExamKeywords);
+        Assert.Equal(quick.Items.Select(i => i.Id + "|" + i.DueAt + "|" + i.Status), slow.Items.Select(i => i.Id + "|" + i.DueAt + "|" + i.Status));
+        Assert.Equal(quick.Errors, slow.Errors);
+    }
 }

@@ -7,6 +7,8 @@ namespace HomeworkWidget.Core
 {
     public static class Collector
     {
+        /// <summary>At most this many Moodle requests in flight; MoodleClient still spaces their starts.</summary>
+        public const int MaxConcurrent = 4;
         private const long Day = 86400;
         private const long PastWindow = 7 * Day;
         private const long FutureWindow = 30 * Day;
@@ -26,6 +28,17 @@ namespace HomeworkWidget.Core
             return found.Count == 1 ? found.First() : (long?)null;
         }
 
+        private static async Task<T[]> InParallel<T>(IEnumerable<Func<Task<T>>> jobs)
+        {
+            var gate = new System.Threading.SemaphoreSlim(MaxConcurrent);
+            return await Task.WhenAll(jobs.Select(async job =>
+            {
+                await gate.WaitAsync().ConfigureAwait(false);
+                try { return await job().ConfigureAwait(false); }
+                finally { gate.Release(); }
+            })).ConfigureAwait(false);
+        }
+
         public static async Task<Snapshot> Collect(IMoodleCaller client, string siteUrl, long now, IEnumerable<string> keywords)
         {
             var site = siteUrl.TrimEnd('/');
@@ -34,9 +47,17 @@ namespace HomeworkWidget.Core
 
             async Task<object> Read(string fn, IDictionary<string, object> p, string label)
             {
-                try { return await client.Call(fn, p).ConfigureAwait(false); }
+                var (body, failed) = await TryRead(fn, p).ConfigureAwait(false);
+                if (failed) errors.Add(label);
+                return body;
+            }
+
+            // Run side by side; the caller records failures afterwards, in order, so errors read the same as one by one.
+            async Task<(object body, bool failed)> TryRead(string fn, IDictionary<string, object> p)
+            {
+                try { return (await client.Call(fn, p).ConfigureAwait(false), false); }
                 catch (TokenInvalidException) { throw; }
-                catch (Exception) { errors.Add(label); return null; }
+                catch (Exception) { return (null, true); }
             }
 
             var info = await client.Call("core_webservice_get_site_info").ConfigureAwait(false);
@@ -87,9 +108,13 @@ namespace HomeworkWidget.Core
                 if (J.Long(J.Get(q, "id")) is long inst) { instanceOf["quiz:" + cmid] = inst; cmidOfInstance["quiz:" + inst] = cmid; }
             }
 
-            foreach (var courseId in courseIds)
+            var contents = await InParallel(courseIds.Select(courseId => (Func<Task<(object body, bool failed)>>)(() =>
+                TryRead("core_course_get_contents", new Dictionary<string, object> { ["courseid"] = courseId })))).ConfigureAwait(false);
+            for (var ci = 0; ci < courseIds.Count; ci++)
             {
-                var sections = await Read("core_course_get_contents", new Dictionary<string, object> { ["courseid"] = courseId }, "contents:" + courseId).ConfigureAwait(false);
+                var courseId = courseIds[ci];
+                if (contents[ci].failed) errors.Add("contents:" + courseId);
+                var sections = contents[ci].body;
                 foreach (var section in J.Arr(sections))
                 foreach (var m in J.Arr(J.Get(section, "modules")))
                 {
@@ -118,13 +143,19 @@ namespace HomeworkWidget.Core
 
             var items = order.Select(id => records[id])
                 .Where(r => r.DueAt == null || (r.DueAt >= now - PastWindow && r.DueAt <= now + FutureWindow)).ToList();
-            foreach (var item in items)
+            var checkable = items.Where(i => instanceOf.ContainsKey(i.Id) && (i.Modname == "assign" || i.Modname == "quiz")).ToList();
+            var statuses = await InParallel(checkable.Select(item => (Func<Task<(object body, bool failed)>>)(() =>
             {
-                if (!instanceOf.TryGetValue(item.Id, out var inst)) continue;
-                if (item.Modname == "assign")
-                    item.Status = Classify.AssignStatus(await Read("mod_assign_get_submission_status", new Dictionary<string, object> { ["assignid"] = inst }, "status:" + item.Id).ConfigureAwait(false));
-                else if (item.Modname == "quiz")
-                    item.Status = Classify.QuizStatus(await Read("mod_quiz_get_user_attempts", new Dictionary<string, object> { ["quizid"] = inst, ["status"] = "all" }, "status:" + item.Id).ConfigureAwait(false));
+                var inst = instanceOf[item.Id];
+                return item.Modname == "assign"
+                    ? TryRead("mod_assign_get_submission_status", new Dictionary<string, object> { ["assignid"] = inst })
+                    : TryRead("mod_quiz_get_user_attempts", new Dictionary<string, object> { ["quizid"] = inst, ["status"] = "all" });
+            }))).ConfigureAwait(false);
+            for (var si = 0; si < checkable.Count; si++)
+            {
+                var item = checkable[si];
+                if (statuses[si].failed) errors.Add("status:" + item.Id);
+                item.Status = item.Modname == "assign" ? Classify.AssignStatus(statuses[si].body) : Classify.QuizStatus(statuses[si].body);
             }
 
             return new Snapshot

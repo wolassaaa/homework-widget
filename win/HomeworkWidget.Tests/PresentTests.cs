@@ -71,4 +71,30 @@ public class PresentTests
         };
         Assert.Equal(new[] { "a", "n" }, Present.SortItems(items).Select(i => i.Id));
     }
+
+    [Fact]
+    public void TimeGroupsKeepItemsWithoutADueDateInTheirOwnLastGroup()
+    {
+        var items = new List<Item>
+        {
+            new Item { Id = "n1", Course = "X", DueAt = null, Status = "unknown" },
+            new Item { Id = "w", Course = "X", DueAt = Now + 3 * D, Status = "not_submitted" },
+            new Item { Id = "n2", Course = "Y", DueAt = null, Status = "not_submitted" },
+            new Item { Id = "o", Course = "Y", DueAt = Now - H, Status = "not_submitted" },
+        };
+        var groups = Present.GroupByTime(items, Now, 480);
+        Assert.Equal(new[] { "overdue", "week", "none" }, groups.Select(g => g.Code));
+        Assert.Equal(new[] { "n2", "n1" }.OrderBy(x => x), groups.Last().Items.Select(i => i.Id).OrderBy(x => x));
+        Assert.Equal(4, groups.Sum(g => g.Items.Count));
+    }
+
+    [Fact]
+    public void OnlyUndatedItemsStillMakeAGroup()
+    {
+        var items = new List<Item> { new Item { Id = "n", Course = "X", DueAt = null, Status = "unknown" } };
+        var groups = Present.GroupByTime(items, Now, 480);
+        Assert.Single(groups);
+        Assert.Equal("none", groups[0].Code);
+        Assert.Empty(Present.GroupByTime(new List<Item>(), Now, 480));
+    }
 }
