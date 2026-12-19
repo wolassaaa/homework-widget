@@ -31,7 +31,7 @@ G:\devtools\dotnet-sdk\dotnet.exe build win\HomeworkWidget\HomeworkWidget.csproj
 
 ## 安卓
 
-- 安装包 `dist\HomeworkWidget-0.1.3-android.apk`，约 2.3 MB。权限只有联网，加上后台刷新库 WorkManager 自带的几项（保持唤醒、查网络状态、开机后恢复刷新）。安装、连接 Moodle、放小组件、荣耀后台设置：见 [docs/安卓安装.md](docs/安卓安装.md)。
+- 安装包 `dist\HomeworkWidget-0.1.4-android.apk`，约 2.3 MB。权限只有联网，加上后台刷新库 WorkManager 自带的几项（保持唤醒、查网络状态、开机后恢复刷新）。安装、连接 Moodle、放小组件、荣耀后台设置：见 [docs/安卓安装.md](docs/安卓安装.md)。
 - `android/core`：纯 Kotlin（不依赖 Android），与 C# 版同一套规则：分流、Moodle 只读客户端、抓取合并、倒计时、令牌存储、刷新状态机、学校登录、小组件和列表要显示什么。共 71 个测试。
 - `android/app`：两个 Compose 页面（按科目列表、设置），两个 Glance 小组件（4×2、2×2），用 Android Keystore 加密令牌，WorkManager 每 30 分钟刷新一次。
 - 截图测试：Paparazzi 在电脑上直接渲染两个页面和两个小组件，共 14 张，存放在 `android/app/src/test/snapshots/images`，时间固定，可以用来做回归对比。

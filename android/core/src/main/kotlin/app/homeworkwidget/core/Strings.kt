@@ -67,8 +67,8 @@ class Strings private constructor(private val zh: Boolean) {
     val addNextWidget get() = t("放 2×2 最近截止小组件", "Add the 2×2 due-next widget")
     val pinUnsupported get() = t("这个桌面不支持一键放置，请按上面的路径手动添加。", "This home screen can't place widgets for apps. Add it by hand as described above.")
     val loginNoReturnHelp get() = t(
-        "浏览器登录完没有跳回来？再点一次上面的按钮：已经登录过的话，会直接跳回作业。还不行就用下面的手动粘贴。",
-        "Signed in but the browser didn't come back? Tap the button above again: you're already signed in, so it comes straight back. If not, paste a token below.",
+        "登录页很慢？学校登录要经过美国的 Duo，手机不开 VPN 可能要等很久，开了再点上面的按钮会快很多。30 分钟内哪个页面登录完都算。登录完没跳回来，也再点一次上面的按钮。还不行就用下面的手动粘贴。",
+        "Sign-in page slow? School sign-in goes through Duo in the US; without a VPN it can take a long time, so turn one on and tap the button above again. Finishing in any tab within 30 minutes counts. Signed in but not back here? Tap the button again too. If not, paste a token below.",
     )
     val backgroundHeading get() = t("让小组件按时刷新", "Keep the widget refreshing")
     val backgroundHelp get() = t(
@@ -88,7 +88,7 @@ class Strings private constructor(private val zh: Boolean) {
     val tokenInvalidMessage get() = t("令牌失效了，请重新登录", "Token expired. Please sign in again")
     val staleMessage get() = t("这次没连上 Moodle，显示的是上次的数据", "Couldn't reach Moodle. Showing the last data")
     val loginUsed get() = t("这个登录链接已经用过了，需要的话请重新点“用学校账号登录”", "This sign-in link was already used. Tap \"Sign in with school account\" again if needed")
-    val loginExpired get() = t("登录超过 10 分钟了，请重新点“用学校账号登录”", "Sign-in took more than 10 minutes. Tap \"Sign in with school account\" again")
+    val loginExpired get() = t("登录超过 30 分钟了，请重新点“用学校账号登录”", "Sign-in took more than 30 minutes. Tap \"Sign in with school account\" again")
     val loginWrongFlow get() = t("这个登录链接不是这台手机发起的，已忽略", "This sign-in link didn't start on this phone, so it was ignored")
     val loginInvalid get() = t("学校返回的登录信息看不懂，可以改用手动粘贴令牌", "The school's sign-in reply couldn't be read. You can paste a token instead")
     val loginStarted get() = t("在浏览器里登录学校账号，完成后选“打开作业”", "Sign in to your school account in the browser, then choose to open Homework")

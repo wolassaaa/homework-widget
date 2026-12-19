@@ -60,7 +60,7 @@ class SchoolLoginTest {
 
     @Test fun expiredFlowIsRejected() {
         val f = flow()
-        assertEquals("expired_flow", code { f.complete(callback(f.fingerprint + ":::tok123"), NOW + 601) })
+        assertEquals("expired_flow", code { f.complete(callback(f.fingerprint + ":::tok123"), NOW + SchoolLoginFlow.LIFETIME_SECONDS + 1) })
     }
 
     @Test fun flowCanOnlyBeUsedOnce() {

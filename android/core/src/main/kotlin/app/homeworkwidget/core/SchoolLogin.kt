@@ -42,7 +42,8 @@ class SchoolLoginFlow(site: String, val passport: String, startedAt: Long) {
 
     companion object {
         const val SCHEME = "homeworkwidget"
-        const val LIFETIME_SECONDS = 600L
+        /** Long enough for Duo on a slow phone network; the one-time passport is what keeps it safe. */
+        const val LIFETIME_SECONDS = 1800L
         private const val PREFIX = "$SCHEME://token="
 
         fun newPassport(): String {
@@ -74,7 +75,11 @@ enum class LoginResult { Ok, NoPendingLogin, Expired, WrongFlow, Invalid }
 
 /** A school login that survives the app being killed: the one-time passport waits in the store until the callback. */
 object SchoolLoginSession {
+    /** Tapping sign-in again while one is under way reuses its passport, so the first, slower tab still counts. */
     fun start(store: Store, site: String, now: Long): SchoolLoginFlow {
+        store.loadPendingLogin()?.let { p ->
+            if (now <= p.startedAt + SchoolLoginFlow.LIFETIME_SECONDS) return SchoolLoginFlow(site, p.passport, p.startedAt)
+        }
         val flow = SchoolLoginFlow(site, SchoolLoginFlow.newPassport(), now)
         store.savePendingLogin(PendingLogin(flow.passport, now))
         return flow

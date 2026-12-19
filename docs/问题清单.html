@@ -38,7 +38,7 @@
 <body>
 <main>
   <h1>作业小组件 · 问题清单</h1>
-  <p class="sub">初期试用中收集到的问题。更新于 2026-12-19。版本：Windows 0.1.3 · 安卓 0.1.3 · iPad 脚本 0.1.1</p>
+  <p class="sub">初期试用中收集到的问题。更新于 2026-12-19。版本：Windows 0.1.3 · 安卓 0.1.4 · iPad 脚本 0.1.1</p>
   <div class="legend">
     <span class="st fixed">已修</span><span>改好并在电脑上验证过</span>
     <span class="st verify">待实测</span><span>改好了，要你在真机或真实账号上确认</span>
@@ -116,6 +116,10 @@
     <p>浅色模式下改为深色图标，深色模式下改为浅色图标。模拟器上两种都看过。</p>
   </div>
 
+  <div class="item">
+    <div class="head"><span class="title">手机上学校登录很慢，最后跳回 app 时出问题</span><span class="tag">0.1.4</span><span class="st fixed">已修一部分</span></div>
+    <p>手机没开 VPN，学校登录里的 Duo 在美国，页面会很慢。慢的时候按提示再点"重新打开登录页"，原来每点一次都会换一张一次性口令，第一个页面最后登录完跳回来时就被当成"不是这台手机发起的"扔掉了；再加上 10 分钟就过期。现在：再点按钮会沿用同一张口令，哪个页面先登录完都算；时限放宽到 30 分钟；设置页提示开 VPN 再登录。网速本身代码改不了，登录只需要一次，开 VPN 登完即可。</p>
+  </div>
   <h2>数据</h2>
 
   <div class="item">

@@ -1,6 +1,7 @@
 package app.homeworkwidget.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -40,9 +41,32 @@ class SchoolLoginSessionTest {
         val s = store()
         s.setToken("OLD")
         val uri = callbackFor(SchoolLoginSession.start(s, SITE, NOW), "TOK")
-        assertEquals(LoginResult.Expired, SchoolLoginSession.finish(s, SITE, uri, NOW + 601))
+        assertEquals(LoginResult.Expired, SchoolLoginSession.finish(s, SITE, uri, NOW + SchoolLoginFlow.LIFETIME_SECONDS + 1))
         assertEquals("OLD", s.getToken())
         assertNull(s.loadPendingLogin())
+    }
+
+    @Test fun slowSignInWithinHalfAnHourIsAccepted() {
+        val s = store()
+        val uri = callbackFor(SchoolLoginSession.start(s, SITE, NOW), "TOK")
+        assertEquals(LoginResult.Ok, SchoolLoginSession.finish(s, SITE, uri, NOW + 25 * 60))
+        assertEquals("TOK", s.getToken())
+    }
+
+    @Test fun tappingSignInAgainKeepsThePassportSoTheFirstTabStillCounts() {
+        val s = store()
+        val first = SchoolLoginSession.start(s, SITE, NOW)
+        val again = SchoolLoginSession.start(s, SITE, NOW + 120)
+        assertEquals(first.passport, again.passport)
+        assertEquals(LoginResult.Ok, SchoolLoginSession.finish(s, SITE, callbackFor(first, "TOK"), NOW + 300))
+        assertEquals("TOK", s.getToken())
+    }
+
+    @Test fun signInAfterExpiryGetsANewPassport() {
+        val s = store()
+        val first = SchoolLoginSession.start(s, SITE, NOW)
+        val later = SchoolLoginSession.start(s, SITE, NOW + SchoolLoginFlow.LIFETIME_SECONDS + 1)
+        assertNotEquals(first.passport, later.passport)
     }
 
     @Test fun foreignCallbackKeepsPendingSoTheRealOneStillWorks() {
