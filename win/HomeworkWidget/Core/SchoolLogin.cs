@@ -19,7 +19,8 @@ namespace HomeworkWidget.Core
     public sealed class SchoolLoginFlow
     {
         public const string Scheme = "homeworkwidget";
-        public const long LifetimeSeconds = 600;
+        /// <summary>Long enough for Duo on a slow network; the one-time passport is what keeps it safe.</summary>
+        public const long LifetimeSeconds = 1800;
         private const string Prefix = Scheme + "://token=";
         private bool _used;
 

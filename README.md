@@ -14,7 +14,7 @@
 
 ## Windows
 
-- 安装包 `dist\HomeworkWidget-0.1.3-win.zip`。资源占用（演示数据、空闲时实测）：私有内存约 24–25 MB，单个约 90 KB 的 exe，无需另装运行时。对比：同样功能的 Electron 版约 168 MB。
+- 安装包 `dist\HomeworkWidget-0.1.4-win.zip`。资源占用（演示数据、空闲时实测）：私有内存约 24–25 MB，单个约 90 KB 的 exe，无需另装运行时。对比：同样功能的 Electron 版约 168 MB。
 - 连接 Moodle：设置页“用学校账号登录”（和 Academic OS 同一种学校网页登录），或手动粘贴令牌。见 [docs/安装与令牌.md](docs/安装与令牌.md)。
 
 构建与测试（SDK 装在 `G:\devtools\dotnet-sdk`）：

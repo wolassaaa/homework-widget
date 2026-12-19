@@ -78,10 +78,17 @@ namespace HomeworkWidget.Tests
         }
 
         [Fact]
+        public void SlowSignInWithinHalfAnHourIsAccepted()
+        {
+            var flow = new SchoolLoginFlow(Site, "passport-1", Now);
+            Assert.Equal("tok123", flow.Complete(Callback(flow.Fingerprint + ":::tok123"), Now + 25 * 60));
+        }
+
+        [Fact]
         public void ExpiredFlowIsRejected()
         {
             var flow = Flow();
-            var ex = Assert.Throws<SchoolLoginException>(() => flow.Complete(Callback(flow.Fingerprint + ":::tok123"), Now + 601));
+            var ex = Assert.Throws<SchoolLoginException>(() => flow.Complete(Callback(flow.Fingerprint + ":::tok123"), Now + SchoolLoginFlow.LifetimeSeconds + 1));
             Assert.Equal("expired_flow", ex.Code);
         }
 
