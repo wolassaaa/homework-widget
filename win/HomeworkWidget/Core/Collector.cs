@@ -44,20 +44,28 @@ namespace HomeworkWidget.Core
             var site = siteUrl.TrimEnd('/');
             var kw = (keywords ?? Classify.DefaultExamKeywords).ToList();
             var errors = new List<string>();
+            var errorDetails = new Dictionary<string, string>();
+
+            void RecordError(string label, string code)
+            {
+                errors.Add(label);
+                errorDetails[label] = code;
+            }
 
             async Task<object> Read(string fn, IDictionary<string, object> p, string label)
             {
-                var (body, failed) = await TryRead(fn, p).ConfigureAwait(false);
-                if (failed) errors.Add(label);
+                var (body, errorCode) = await TryRead(fn, p).ConfigureAwait(false);
+                if (errorCode != null) RecordError(label, errorCode);
                 return body;
             }
 
             // Run side by side; the caller records failures afterwards, in order, so errors read the same as one by one.
-            async Task<(object body, bool failed)> TryRead(string fn, IDictionary<string, object> p)
+            async Task<(object body, string errorCode)> TryRead(string fn, IDictionary<string, object> p)
             {
-                try { return (await client.Call(fn, p).ConfigureAwait(false), false); }
+                try { return (await client.Call(fn, p).ConfigureAwait(false), null); }
                 catch (TokenInvalidException) { throw; }
-                catch (Exception) { return (null, true); }
+                catch (MoodleException me) { return (null, string.IsNullOrEmpty(me.Code) ? "moodle_error" : me.Code); }
+                catch (Exception ex) { return (null, ex.GetType().Name); }
             }
 
             var info = await client.Call("core_webservice_get_site_info").ConfigureAwait(false);
@@ -108,12 +116,12 @@ namespace HomeworkWidget.Core
                 if (J.Long(J.Get(q, "id")) is long inst) { instanceOf["quiz:" + cmid] = inst; cmidOfInstance["quiz:" + inst] = cmid; }
             }
 
-            var contents = await InParallel(courseIds.Select(courseId => (Func<Task<(object body, bool failed)>>)(() =>
+            var contents = await InParallel(courseIds.Select(courseId => (Func<Task<(object body, string errorCode)>>)(() =>
                 TryRead("core_course_get_contents", new Dictionary<string, object> { ["courseid"] = courseId })))).ConfigureAwait(false);
             for (var ci = 0; ci < courseIds.Count; ci++)
             {
                 var courseId = courseIds[ci];
-                if (contents[ci].failed) errors.Add("contents:" + courseId);
+                if (contents[ci].errorCode != null) RecordError("contents:" + courseId, contents[ci].errorCode);
                 var sections = contents[ci].body;
                 foreach (var section in J.Arr(sections))
                 foreach (var m in J.Arr(J.Get(section, "modules")))
@@ -144,7 +152,7 @@ namespace HomeworkWidget.Core
             var items = order.Select(id => records[id])
                 .Where(r => r.DueAt == null || (r.DueAt >= now - PastWindow && r.DueAt <= now + FutureWindow)).ToList();
             var checkable = items.Where(i => instanceOf.ContainsKey(i.Id) && (i.Modname == "assign" || i.Modname == "quiz")).ToList();
-            var statuses = await InParallel(checkable.Select(item => (Func<Task<(object body, bool failed)>>)(() =>
+            var statuses = await InParallel(checkable.Select(item => (Func<Task<(object body, string errorCode)>>)(() =>
             {
                 var inst = instanceOf[item.Id];
                 return item.Modname == "assign"
@@ -154,7 +162,7 @@ namespace HomeworkWidget.Core
             for (var si = 0; si < checkable.Count; si++)
             {
                 var item = checkable[si];
-                if (statuses[si].failed) errors.Add("status:" + item.Id);
+                if (statuses[si].errorCode != null) RecordError("status:" + item.Id, statuses[si].errorCode);
                 item.Status = item.Modname == "assign" ? Classify.AssignStatus(statuses[si].body) : Classify.QuizStatus(statuses[si].body);
             }
 
@@ -163,6 +171,7 @@ namespace HomeworkWidget.Core
                 FetchedAt = now,
                 Items = items.Where(i => !(i.Status == "submitted" && i.DueAt != null && i.DueAt < now)).ToList(),
                 Errors = errors,
+                ErrorDetails = errorDetails,
             };
         }
     }

@@ -54,7 +54,18 @@ public class CollectorTests
         var by = snap.Items.ToDictionary(i => i.Id);
         Assert.Equal("unknown", by["assign:102"].Status);
         Assert.Equal("submitted", by["assign:101"].Status);
-        Assert.NotEmpty(snap.Errors);
+        Assert.Contains("status:assign:102", snap.Errors);
+        Assert.Equal("network", snap.ErrorDetails["status:assign:102"]);
+    }
+
+    [Fact]
+    public async Task QuizStatusErrorRecordsExactMoodleCode()
+    {
+        var c = new FakeCaller();
+        c.Overrides["mod_quiz_get_user_attempts"] = p => throw new MoodleException("mod_quiz_get_user_attempts", "nopermissions");
+        var snap = await Run(c);
+        Assert.Contains("status:quiz:201", snap.Errors);
+        Assert.Equal("nopermissions", snap.ErrorDetails["status:quiz:201"]);
     }
 
     [Fact]
@@ -80,6 +91,7 @@ public class CollectorTests
         var snap = await Run(c);
         Assert.Contains("quiz:201", snap.Items.Select(i => i.Id));
         Assert.Contains("contents:9", snap.Errors);
+        Assert.Equal("network", snap.ErrorDetails["contents:9"]);
     }
 
     [Fact]

@@ -20,5 +20,6 @@ namespace HomeworkWidget.Core
         public long FetchedAt { get; set; }
         public List<Item> Items { get; set; } = new List<Item>();
         public List<string> Errors { get; set; } = new List<string>();
+        public Dictionary<string, string> ErrorDetails { get; set; } = new Dictionary<string, string>();
     }
 }

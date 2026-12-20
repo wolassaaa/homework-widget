@@ -1,5 +1,7 @@
 using System;
+using System.IO;
 using System.Text;
+using HomeworkWidget.App;
 using HomeworkWidget.Core;
 using Xunit;
 
@@ -136,6 +138,34 @@ namespace HomeworkWidget.Tests
             var flow = Flow();
             var ex = Assert.Throws<SchoolLoginException>(() => flow.Complete(Callback("0000:::secret-token-xyz"), Now + 60));
             Assert.DoesNotContain("secret-token-xyz", ex.ToString());
+        }
+
+        [Fact]
+        public void CleanProfileCreatesFirstRunSentinels()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "hw-profile-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                SchoolLoginHost.EnsureCleanProfile(dir);
+                Assert.True(File.Exists(Path.Combine(dir, "First Run")));
+                Assert.True(File.Exists(Path.Combine(dir, "FirstLaunchAfterInstallation")));
+            }
+            finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+        }
+
+        [Fact]
+        public void BrowserArgsUsePrivateModeAndDisableSync()
+        {
+            var edgeArgs = SchoolLoginHost.BuildBrowserArgs(@"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\p", "https://example.com");
+            Assert.Contains("--inprivate", edgeArgs);
+            Assert.Contains("--disable-sync", edgeArgs);
+            Assert.Contains("--no-first-run", edgeArgs);
+            Assert.Contains("--user-data-dir=\"C:\\p\"", edgeArgs);
+
+            var chromeArgs = SchoolLoginHost.BuildBrowserArgs(@"C:\Program Files\Google\Chrome\Application\chrome.exe", @"C:\p", "https://example.com");
+            Assert.Contains("--incognito", chromeArgs);
+            Assert.Contains("--disable-sync", chromeArgs);
+            Assert.Contains("--no-first-run", chromeArgs);
         }
     }
 }

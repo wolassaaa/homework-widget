@@ -31,6 +31,8 @@ namespace HomeworkWidget.App
         private readonly Timer _refreshTimer = new Timer { Interval = 15 * 60 * 1000 };
         private readonly Timer _tickTimer = new Timer { Interval = 60 * 1000 };
         private readonly IntPtr _iconHandle;
+        private readonly System.Threading.EventWaitHandle _showEvent = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, Program.ShowWindowEventName);
+        private readonly System.Threading.RegisteredWaitHandle _showWait;
 
         private readonly FlowLayoutPanel _settings = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Visible = false };
         private readonly TextBox _token = new TextBox { UseSystemPasswordChar = true, BorderStyle = BorderStyle.FixedSingle };
@@ -81,6 +83,18 @@ namespace HomeworkWidget.App
             menu.Items.Add(Tx.Quit, null, (o, e) => { _exiting = true; Close(); });
             _tray = new NotifyIcon { Icon = Icon.FromHandle(_iconHandle), Text = Tx.AppName, ContextMenuStrip = menu, Visible = true };
             _tray.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
+            _showWait = System.Threading.ThreadPool.RegisterWaitForSingleObject(_showEvent, (s, t) =>
+            {
+                if (IsHandleCreated && !IsDisposed)
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        Show();
+                        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                        Activate();
+                    }));
+                }
+            }, null, -1, false);
 
             _host.StateChanged += () => { if (IsHandleCreated) BeginInvoke(new Action(OnStateChanged)); };
             _refreshTimer.Tick += async (o, e) => await _host.Refresh();
@@ -106,7 +120,7 @@ namespace HomeworkWidget.App
 
         private void OnStateChanged()
         {
-            if (_view == "settings" && _host.Current.State != "no_token" && _token.Tag as string == "setup") { _view = "widget"; _token.Tag = null; }
+            if (_view == "settings" && _host.Current.State != "no_token" && _token.Tag as string == "setup") { _view = "widget"; _scroll = 0; _token.Tag = null; }
             UpdateSettingsText();
             LayoutSettings();
             Invalidate();
@@ -175,6 +189,8 @@ namespace HomeworkWidget.App
                 _saveToken.Text = Tx.SaveAndRefresh;
                 if (_host.Current.State == "ok") { _view = "widget"; Invalidate(); }
             };
+            _keywords.TextChanged += (o, e) => _saveOther.Text = Tx.SaveSettings;
+            _boot.CheckedChanged += (o, e) => _saveOther.Text = Tx.SaveSettings;
             _saveOther.Click += (o, e) =>
             {
                 var st = _host.Settings;
@@ -236,6 +252,7 @@ namespace HomeworkWidget.App
         {
             base.OnResizeEnd(e);
             var st = _host.Settings;
+            if (st.X == Left && st.Y == Top && st.Width == Width && st.Height == Height) return;
             st.X = Left; st.Y = Top; st.Width = Width; st.Height = Height;
             _host.SaveSettings(st, false);
         }
@@ -276,6 +293,12 @@ namespace HomeworkWidget.App
             if (_view == "courses") y = PaintCourses(g, items, now, y);
             else y = PaintWidget(g, items, now, y);
             _contentHeight = y + _scroll - _contentRect.Top + P(10);
+            var maxScroll = Math.Max(0, _contentHeight - _contentRect.Height);
+            if (_scroll > maxScroll)
+            {
+                _scroll = maxScroll;
+                if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(Invalidate));
+            }
             g.ResetClip();
             PaintChrome(g, left);
             using (var pen = new Pen(_t.Line)) g.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
@@ -301,10 +324,11 @@ namespace HomeworkWidget.App
                 var on = i == 1 && TopMost;
                 TextRenderer.DrawText(g, glyphs[i], _fIcon, _icons[i], on ? _t.Red : _t.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             }
-            if (snap != null)
+            if (_host.IsRefreshing || snap != null)
             {
                 var upd = new Rectangle(_titleRect.Right + P(2), 0, _icons[0].Left - _titleRect.Right - P(4), hh);
-                TextRenderer.DrawText(g, Tx.UpdatedAt(snap.FetchedAt), _fSmall, upd, _t.Muted, Line);
+                if (upd.Width > P(24))
+                    TextRenderer.DrawText(g, _host.IsRefreshing ? Tx.Refreshing : Tx.UpdatedAt(snap.FetchedAt), _fSmall, upd, _t.Muted, Line);
             }
             using (var pen = new Pen(_t.Line)) g.DrawLine(pen, 0, hh - 1, ClientSize.Width, hh - 1);
 
@@ -411,7 +435,7 @@ namespace HomeworkWidget.App
             }
 
             var textLeft = x + P(30);
-            var textWidth = timeRect.Left - textLeft - P(8);
+            var textWidth = Math.Max(0, timeRect.Left - textLeft - P(8));
             TextRenderer.DrawText(g, item.Title, pending ? _fName : Font, new Rectangle(textLeft, y + P(6), textWidth, P(20)), pending ? _t.Text : _t.Done, Line);
             var status = item.Status == "submitted" ? Tx.Submitted : item.Status == "unknown" ? Tx.StatusUnknown : null;
             var meta = string.Join(" · ", new[] { item.Course, Tx.Kind(item.Kind), status }.Where(s => !string.IsNullOrEmpty(s)));
@@ -472,7 +496,6 @@ namespace HomeworkWidget.App
             {
                 NativeMethods.ReleaseCapture();
                 NativeMethods.SendMessage(Handle, NativeMethods.WM_NCLBUTTONDOWN, (IntPtr)NativeMethods.HTCAPTION, IntPtr.Zero);
-                OnResizeEnd(EventArgs.Empty);
             }
         }
 
@@ -514,6 +537,7 @@ namespace HomeworkWidget.App
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
+            if (_view == "settings") return;
             var max = Math.Max(0, _contentHeight - _contentRect.Height);
             _scroll = Math.Max(0, Math.Min(max, _scroll - e.Delta / 2));
             Invalidate();
@@ -543,9 +567,20 @@ namespace HomeworkWidget.App
             {
                 SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
                 SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+                _showWait?.Unregister(null);
+                _showEvent.Dispose();
                 _tray.Visible = false;
+                var trayIcon = _tray.Icon;
+                _tray.Icon = null;
+                trayIcon?.Dispose();
                 _tray.Dispose();
                 NativeMethods.DestroyIcon(_iconHandle);
+                _fTitle.Dispose();
+                _fName.Dispose();
+                _fMeta.Dispose();
+                _fTime.Dispose();
+                _fSmall.Dispose();
+                _fIcon.Dispose();
                 _refreshTimer.Dispose();
                 _tickTimer.Dispose();
             }

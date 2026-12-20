@@ -82,6 +82,43 @@ public class StoreTests
         File.WriteAllText(Path.Combine(dir, "snapshot.json"), "{not json");
         Assert.Null(new Store(dir, new XorProtector()).LoadSnapshot());
     }
+
+    [Fact]
+    public async Task ConcurrentWritesDoNotThrow()
+    {
+        var s = new Store(TempDir(), new XorProtector());
+        var tasks = Enumerable.Range(0, 20).Select(i => Task.Run(() =>
+        {
+            var st = new Settings { AlwaysOnTop = i % 2 == 0 };
+            s.SaveSettings(st);
+            s.LogToken(i == 0 ? "set" : "ok", 100 + i);
+            _ = s.GetSettings();
+            _ = s.TokenLog();
+        }));
+        await Task.WhenAll(tasks);
+        Assert.NotNull(s.GetSettings());
+        Assert.NotNull(s.TokenLog());
+    }
+
+    [Fact]
+    public async Task AppHostIsRefreshingTogglesAroundRefresh()
+    {
+        var dir = TempDir();
+        try
+        {
+            var fixtures = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixtures.json");
+            var host = new AppHost(dir, new XorProtector(), fixtures);
+            var seen = new System.Collections.Generic.List<bool>();
+            host.StateChanged += () => { lock (seen) seen.Add(host.IsRefreshing); };
+            Assert.False(host.IsRefreshing);
+            await host.SetToken("FAKE-TOKEN");
+            Assert.False(host.IsRefreshing);
+            Assert.Contains(true, seen);
+            Assert.Contains(false, seen);
+            Assert.True(seen.IndexOf(true) < seen.LastIndexOf(false));
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
 }
 
 public class RefresherTests

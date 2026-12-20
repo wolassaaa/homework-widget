@@ -34,6 +34,24 @@ namespace HomeworkWidget.App
                 key.SetValue("", "\"" + exePath + "\" \"%1\"");
         }
 
+        public static void EnsureCleanProfile(string profileDir)
+        {
+            Directory.CreateDirectory(profileDir);
+            foreach (var name in new[] { "First Run", "FirstLaunchAfterInstallation" })
+            {
+                var sentinel = Path.Combine(profileDir, name);
+                if (!File.Exists(sentinel)) File.WriteAllBytes(sentinel, new byte[0]);
+            }
+        }
+
+        public static string BuildBrowserArgs(string browserPath, string profileDir, string url)
+        {
+            var name = Path.GetFileName(browserPath ?? "");
+            var privateFlag = name.IndexOf("msedge", StringComparison.OrdinalIgnoreCase) >= 0 ? "--inprivate" : "--incognito";
+            return "--user-data-dir=\"" + profileDir + "\" " + privateFlag +
+                " --no-proxy-server --no-first-run --no-default-browser-check --disable-sync --new-window \"" + url + "\"";
+        }
+
         /// <summary>Opens the school login in its own Edge/Chrome profile with no proxy, like Academic OS; else the default browser.</summary>
         public static void OpenBrowser(string url)
         {
@@ -51,8 +69,8 @@ namespace HomeworkWidget.App
                 return;
             }
             var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HomeworkWidget", "SchoolBrowser");
-            Directory.CreateDirectory(profile);
-            var args = "--user-data-dir=\"" + profile + "\" --no-proxy-server --no-first-run --no-default-browser-check --new-window \"" + url + "\"";
+            EnsureCleanProfile(profile);
+            var args = BuildBrowserArgs(browser, profile, url);
             Process.Start(new ProcessStartInfo(browser, args) { UseShellExecute = false });
         }
 

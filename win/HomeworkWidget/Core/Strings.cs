@@ -32,6 +32,7 @@ namespace HomeworkWidget.Core
         public string Pin { get; private set; }
         public string ShowHide { get; private set; }
         public string Refresh { get; private set; }
+        public string Refreshing { get; private set; }
         public string Quit { get; private set; }
         public string StaleRetry { get; private set; }
         public string TokenInvalidBanner { get; private set; }
@@ -101,6 +102,7 @@ namespace HomeworkWidget.Core
             Pin = "置顶",
             ShowHide = "显示 / 隐藏",
             Refresh = "刷新",
+            Refreshing = "刷新中…",
             Quit = "退出",
             StaleRetry = "连不上 Moodle，稍后会自动重试",
             TokenInvalidBanner = "令牌失效，请重新粘贴（点这里）",
@@ -158,6 +160,7 @@ namespace HomeworkWidget.Core
             Pin = "Always on top",
             ShowHide = "Show / hide",
             Refresh = "Refresh",
+            Refreshing = "Refreshing…",
             Quit = "Quit",
             StaleRetry = "Can't reach Moodle. Retrying soon",
             TokenInvalidBanner = "Token expired. Click here to paste a new one",

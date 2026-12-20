@@ -8,6 +8,8 @@ namespace HomeworkWidget
 {
     internal static class Program
     {
+        internal const string ShowWindowEventName = @"Local\HomeworkWidget.ShowWindow";
+
         [STAThread]
         private static void Main(string[] args)
         {
@@ -20,7 +22,16 @@ namespace HomeworkWidget
             }
             using (var mutex = new Mutex(true, @"Local\HomeworkWidget.SingleInstance", out var created))
             {
-                if (!created) return;
+                if (!created)
+                {
+                    try
+                    {
+                        using (var showEvent = EventWaitHandle.OpenExisting(ShowWindowEventName))
+                            showEvent.Set();
+                    }
+                    catch (Exception e) when (e is WaitHandleCannotBeOpenedException || e is UnauthorizedAccessException) { }
+                    return;
+                }
                 NativeMethods.SetProcessDPIAware();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);

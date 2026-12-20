@@ -15,10 +15,12 @@ namespace HomeworkWidget.App
         public const string Site = "https://buelearning.hkbu.edu.hk";
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private static readonly HttpClient Http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(30) };
+        private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
         private readonly Store _store;
         private readonly Refresher _refresher;
         private readonly string _fixturePath;
+        private int _refreshingCount;
 
         public AppHost(string dataDir, IProtector protector, string fixturePath = null)
         {
@@ -34,6 +36,7 @@ namespace HomeworkWidget.App
         }
 
         public bool DemoMode => _fixturePath != null;
+        public bool IsRefreshing { get; private set; }
         public RefreshResult Current { get; private set; }
         public Settings Settings => _store.GetSettings();
         public TokenLogEntry TokenLog => _store.TokenLog();
@@ -56,14 +59,25 @@ namespace HomeworkWidget.App
             var keywords = _store.GetSettings().Keywords;
             IMoodleCaller caller = DemoMode
                 ? (IMoodleCaller)new FixtureCaller(_fixturePath, NowSeconds())
-                : new MoodleClient(Site, token, Post, ms => Task.Delay(ms), () => Environment.TickCount);
+                : new MoodleClient(Site, token, Post, ms => Task.Delay(ms), () => Clock.ElapsedMilliseconds);
             return Collector.Collect(caller, Site, NowSeconds(), keywords);
         }
 
         public async Task Refresh()
         {
-            Current = await _refresher.Refresh();
+            System.Threading.Interlocked.Increment(ref _refreshingCount);
+            IsRefreshing = true;
             StateChanged?.Invoke();
+            try
+            {
+                Current = await _refresher.Refresh();
+            }
+            finally
+            {
+                var remaining = System.Threading.Interlocked.Decrement(ref _refreshingCount);
+                IsRefreshing = remaining > 0;
+                StateChanged?.Invoke();
+            }
         }
 
         public Task SetToken(string token)
