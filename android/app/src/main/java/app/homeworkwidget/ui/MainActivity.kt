@@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import app.homeworkwidget.BuildConfig
 import app.homeworkwidget.core.Strings
+import app.homeworkwidget.core.Item
 import app.homeworkwidget.core.Links
+import app.homeworkwidget.core.ListFilter
 import app.homeworkwidget.core.MOODLE_SITE
 import app.homeworkwidget.core.LoginResult
 import app.homeworkwidget.core.SchoolLoginFlow
@@ -53,6 +55,9 @@ data class UiState(
     val nextWidgetCount: Int = 0,
     val widgetPinNote: String? = null,
     val showWidgetGuide: Boolean = false,
+    val searchQuery: String = "",
+    val filter: ListFilter = ListFilter.ALL,
+    val selectedItem: Item? = null,
     /** Fixed when the data is read, so every countdown on the page uses the same moment. */
     val now: Long = 0,
     /** Words in the phone's language. */
@@ -197,6 +202,29 @@ class MainActivity : ComponentActivity() {
 
         override fun openWidgetGuide() { ui = ui.copy(showWidgetGuide = true) }
         override fun dismissWidgetGuide() { ui = ui.copy(showWidgetGuide = false) }
+        override fun setSearch(query: String) { ui = ui.copy(searchQuery = query) }
+        override fun setFilter(filter: ListFilter) { ui = ui.copy(filter = filter) }
+        override fun selectItem(item: Item) { ui = ui.copy(selectedItem = item) }
+        override fun dismissItem() { ui = ui.copy(selectedItem = null) }
+
+        override fun setItemOverride(itemId: String, status: String?) {
+            val store = AppGraph.store(this@MainActivity)
+            val current = store.getSettings()
+            val updated = current.overrides.toMutableMap().apply {
+                if (status == null) remove(itemId) else put(itemId, status)
+            }
+            store.saveSettings(current.copy(overrides = updated))
+            reload(null)
+            ui = ui.copy(selectedItem = null)
+            lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
+        }
+
+        override fun setHideLateSubmissions(on: Boolean) {
+            val store = AppGraph.store(this@MainActivity)
+            store.saveSettings(store.getSettings().copy(hideLateSubmissions = on))
+            reload(null)
+            lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
+        }
 
         override fun openAppSettings() {
             startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))

@@ -29,7 +29,61 @@ object Present {
         return if (diff < 3 * DAY && hours > 0) s.daysHours(days, hours) else s.days(days)
     }
 
-    fun isPending(i: Item): Boolean = i.status != "submitted"
+    private val LATE_SUBMISSION_REGEX = Regex("""\b(late\s+submission|late\s+submit)\b|迟交""", RegexOption.IGNORE_CASE)
+    private val PAREN_NOTE_REGEX = Regex("""\([^)]*\)""")
+    private val STRIP_SUFFIX_REGEX = Regex("""\b(late\s+submission|late\s+submit|submission|dropbox)\b|迟交""", RegexOption.IGNORE_CASE)
+    private val WHITESPACE_REGEX = Regex("""\s+""")
+
+    /** Decodes common HTML entities returned by Moodle titles (e.g. "&amp;" -> "&"). */
+    fun decodeHtmlEntities(text: String): String = text
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+
+    fun isLateSubmission(title: String): Boolean = LATE_SUBMISSION_REGEX.containsMatchIn(decodeHtmlEntities(title))
+
+    /** Normalizes a title so "Case Study 1 Report Late Submission (will be penalised)" matches "Case Study 1 Report Submission". */
+    fun baseTitleForLateMatch(title: String): String = decodeHtmlEntities(title)
+        .replace(PAREN_NOTE_REGEX, " ")
+        .replace(STRIP_SUFFIX_REGEX, " ")
+        .replace(WHITESPACE_REGEX, " ")
+        .trim()
+        .lowercase()
+
+    /**
+     * Resolves an item's effective status:
+     * 1. Manual override ("submitted" | "not_submitted" | "hidden") wins.
+     * 2. For "Late Submission" items: if a matching regular item in the same course is submitted,
+     *    or if [settings.hideLateSubmissions] is enabled, return "hidden".
+     * 3. Otherwise keep Moodle's status.
+     */
+    fun effectiveStatus(item: Item, settings: Settings, allItems: List<Item>): String {
+        settings.overrides[item.id]?.let { if (it in setOf("submitted", "not_submitted", "hidden")) return it }
+        if (isLateSubmission(item.title)) {
+            val base = baseTitleForLateMatch(item.title)
+            val matchedSubmitted = base.isNotEmpty() && allItems.any { other ->
+                other.id != item.id &&
+                    other.course == item.course &&
+                    !isLateSubmission(other.title) &&
+                    baseTitleForLateMatch(other.title) == base &&
+                    (settings.overrides[other.id] ?: other.status) == "submitted"
+            }
+            if (matchedSubmitted || settings.hideLateSubmissions) return "hidden"
+        }
+        return item.status
+    }
+
+    /** Returns items with HTML entities decoded and effective status applied. */
+    fun applySettings(items: List<Item>, settings: Settings): List<Item> = items.map { item ->
+        val cleanTitle = decodeHtmlEntities(item.title)
+        val eff = effectiveStatus(item, settings, items)
+        if (cleanTitle == item.title && eff == item.status) item else item.copy(title = cleanTitle, status = eff)
+    }
+
+    fun isPending(i: Item): Boolean = i.status != "submitted" && i.status != "hidden"
 
     /** "red" | "amber" | "normal" | "done" */
     fun urgency(i: Item, now: Long): String {

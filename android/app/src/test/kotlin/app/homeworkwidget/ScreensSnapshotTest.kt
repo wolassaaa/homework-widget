@@ -10,6 +10,8 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import app.homeworkwidget.core.Collector
 import app.homeworkwidget.core.FixtureCaller
+import app.homeworkwidget.core.Item
+import app.homeworkwidget.core.ListFilter
 import app.homeworkwidget.core.MOODLE_SITE
 import app.homeworkwidget.core.Settings
 import app.homeworkwidget.core.Snapshot
@@ -39,6 +41,12 @@ object NoActions : ScreenActions {
     override fun addWidget(kind: String) {}
     override fun openWidgetGuide() {}
     override fun dismissWidgetGuide() {}
+    override fun setSearch(query: String) {}
+    override fun setFilter(filter: ListFilter) {}
+    override fun selectItem(item: Item) {}
+    override fun dismissItem() {}
+    override fun setItemOverride(itemId: String, status: String?) {}
+    override fun setHideLateSubmissions(on: Boolean) {}
 }
 
 /** Fixed moment (2025-12-16 16:00 HKT) so recorded screenshots can be verified on any later run. */

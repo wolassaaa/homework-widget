@@ -1,5 +1,8 @@
 package app.homeworkwidget.ui
 
+import app.homeworkwidget.core.Item
+import app.homeworkwidget.core.ListFilter
+
 /** Everything the two pages can ask for. MainActivity does the work; screenshot tests pass a no-op. */
 interface ScreenActions {
     fun openSettings()
@@ -15,4 +18,11 @@ interface ScreenActions {
     fun addWidget(kind: String)
     fun openWidgetGuide()
     fun dismissWidgetGuide()
+    fun setSearch(query: String)
+    fun setFilter(filter: ListFilter)
+    fun selectItem(item: Item)
+    fun dismissItem()
+    /** status: "submitted" | "not_submitted" | "hidden" | null (clear manual override). */
+    fun setItemOverride(itemId: String, status: String?)
+    fun setHideLateSubmissions(on: Boolean)
 }

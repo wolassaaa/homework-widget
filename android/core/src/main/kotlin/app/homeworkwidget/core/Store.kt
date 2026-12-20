@@ -15,7 +15,14 @@ interface TokenCipher {
 data class TokenLog(val setAt: Long? = null, val lastOkAt: Long? = null, val invalidAt: Long? = null)
 
 @Serializable
-data class Settings(val keywords: List<String> = Classify.DEFAULT_EXAM_KEYWORDS, val demo: Boolean = false)
+data class Settings(
+    val keywords: List<String> = Classify.DEFAULT_EXAM_KEYWORDS,
+    val demo: Boolean = false,
+    /** Manual per-item overrides: itemId -> "submitted" | "not_submitted" | "hidden". */
+    val overrides: Map<String, String> = emptyMap(),
+    /** Hide "Late Submission" dropboxes from the main list and widgets by default. */
+    val hideLateSubmissions: Boolean = true,
+)
 
 /** What the last refresh found: "no_token" | "ok" | "token_invalid" | "stale". Widgets read this, not the network. */
 @Serializable

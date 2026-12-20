@@ -11,8 +11,52 @@ object Links {
     fun isAllowed(url: String?): Boolean = url != null && url.startsWith("$MOODLE_SITE/")
 }
 
-/** The app's list page: one card per course, courses with the nearest open work first. */
-fun listModel(snapshot: Snapshot?): List<CourseGroup> = Present.groupByCourse(snapshot?.items.orEmpty())
+/** Filter tabs on the app's list page. */
+enum class ListFilter { ALL, PENDING, SUBMITTED, HIDDEN }
+
+data class ListCounts(val all: Int, val pending: Int, val submitted: Int, val hidden: Int)
+
+data class ListViewState(val groups: List<CourseGroup>, val counts: ListCounts)
+
+/**
+ * The app's list page: applies manual overrides / late-submission hiding, filters by status and search query,
+ * then groups into one card per course (courses with the nearest open work first).
+ */
+fun listViewState(
+    snapshot: Snapshot?,
+    settings: Settings = Settings(),
+    filter: ListFilter = ListFilter.ALL,
+    query: String = "",
+): ListViewState {
+    val resolved = Present.applySettings(snapshot?.items.orEmpty(), settings)
+    val hiddenItems = resolved.filter { it.status == "hidden" }
+    val visibleItems = resolved.filter { it.status != "hidden" }
+    val submittedItems = visibleItems.filter { it.status == "submitted" }
+    val pendingItems = visibleItems.filter(Present::isPending)
+    val counts = ListCounts(
+        all = visibleItems.size,
+        pending = pendingItems.size,
+        submitted = submittedItems.size,
+        hidden = hiddenItems.size,
+    )
+    val pool = when (filter) {
+        ListFilter.ALL -> visibleItems
+        ListFilter.PENDING -> pendingItems
+        ListFilter.SUBMITTED -> submittedItems
+        ListFilter.HIDDEN -> hiddenItems
+    }
+    val q = query.trim()
+    val filtered = if (q.isEmpty()) pool else pool.filter { item ->
+        item.title.contains(q, ignoreCase = true) ||
+            item.course.contains(q, ignoreCase = true) ||
+            item.courseName.contains(q, ignoreCase = true)
+    }
+    return ListViewState(Present.groupByCourse(filtered), counts)
+}
+
+/** Backwards-compatible helper: visible items grouped by course. */
+fun listModel(snapshot: Snapshot?, settings: Settings = Settings()): List<CourseGroup> =
+    listViewState(snapshot, settings, ListFilter.ALL, "").groups
 
 data class WidgetRow(
     val title: String,
@@ -35,11 +79,19 @@ sealed interface WidgetModel {
 
 private const val STALE_AFTER_SECONDS = 3600L
 
-fun widgetModel(hasToken: Boolean, state: StoredState, snapshot: Snapshot?, now: Long, zone: ZoneId, s: Strings = Strings.CHINESE): WidgetModel {
+fun widgetModel(
+    hasToken: Boolean,
+    state: StoredState,
+    snapshot: Snapshot?,
+    now: Long,
+    zone: ZoneId,
+    s: Strings = Strings.CHINESE,
+    settings: Settings = Settings(),
+): WidgetModel {
     if (!hasToken) return WidgetModel.NoToken
     if (state.state == "token_invalid") return WidgetModel.TokenInvalid
     if (snapshot == null) return WidgetModel.Loading
-    val pending = Present.sortItems(snapshot.items.filter(Present::isPending))
+    val pending = Present.sortItems(Present.applySettings(snapshot.items, settings).filter(Present::isPending))
     if (pending.isEmpty()) return WidgetModel.AllDone
     val rows = pending.map { i ->
         val extra = when {

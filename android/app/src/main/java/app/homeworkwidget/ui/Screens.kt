@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
@@ -52,9 +54,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.homeworkwidget.core.CourseGroup
 import app.homeworkwidget.core.Item
+import app.homeworkwidget.core.ListFilter
 import app.homeworkwidget.core.Present
 import app.homeworkwidget.core.Strings
-import app.homeworkwidget.core.listModel
+import app.homeworkwidget.core.listViewState
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -93,17 +96,65 @@ fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
             s.fetchedAt(Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M/d HH:mm")))
         }
         Note(listOfNotNull(ui.message, fetched).joinToString("  ·  ").ifEmpty { null })
+        val viewState = listViewState(ui.snapshot, ui.settings, ui.filter, ui.searchQuery)
+        if (ui.hasToken && ui.snapshot != null) {
+            OutlinedTextField(
+                value = ui.searchQuery,
+                onValueChange = actions::setSearch,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                placeholder = { Text(s.searchPlaceholder) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                trailingIcon = {
+                    if (ui.searchQuery.isNotEmpty()) {
+                        TextButton(onClick = { actions.setSearch("") }) { Text(s.clearSearch, fontSize = 13.sp) }
+                    }
+                },
+            )
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = ui.filter == ListFilter.ALL,
+                    onClick = { actions.setFilter(ListFilter.ALL) },
+                    label = { Text(s.filterAll(viewState.counts.all)) },
+                )
+                FilterChip(
+                    selected = ui.filter == ListFilter.PENDING,
+                    onClick = { actions.setFilter(ListFilter.PENDING) },
+                    label = { Text(s.filterPending(viewState.counts.pending)) },
+                )
+                FilterChip(
+                    selected = ui.filter == ListFilter.SUBMITTED,
+                    onClick = { actions.setFilter(ListFilter.SUBMITTED) },
+                    label = { Text(s.filterSubmitted(viewState.counts.submitted)) },
+                )
+                FilterChip(
+                    selected = ui.filter == ListFilter.HIDDEN,
+                    onClick = { actions.setFilter(ListFilter.HIDDEN) },
+                    label = { Text(s.filterHidden(viewState.counts.hidden)) },
+                )
+            }
+        }
         PullToRefreshBox(isRefreshing = ui.refreshing, onRefresh = actions::refresh, modifier = Modifier.weight(1f)) {
-            val groups = listModel(ui.snapshot)
+            val groups = viewState.groups
             when {
                 !ui.hasToken -> Empty(s.notConnected, s.goToSettings, actions::openSettings)
                 ui.snapshot == null -> Empty(if (ui.refreshing) s.loading else s.noDataPull, null) {}
-                groups.isEmpty() -> Empty(s.nothingSoon, null) {}
+                groups.isEmpty() -> Empty(
+                    if (ui.searchQuery.isNotBlank() || ui.filter != ListFilter.ALL) s.noMatches else s.nothingSoon,
+                    null,
+                ) {}
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(groups, key = { it.course }) { CourseCard(it, ui.now, s, actions) }
+                    items(groups, key = { it.course }) { CourseCard(it, ui.now, ui.settings, s, actions) }
                 }
             }
         }
+    }
+    ui.selectedItem?.let { item ->
+        val rawItem = ui.snapshot?.items?.firstOrNull { it.id == item.id }
+        ItemDetailDialog(item, rawItem, ui.now, ui.settings, s, actions)
     }
 }
 
@@ -126,7 +177,7 @@ private fun Empty(text: String, button: String?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CourseCard(group: CourseGroup, now: Long, s: Strings, actions: ScreenActions) {
+private fun CourseCard(group: CourseGroup, now: Long, settings: app.homeworkwidget.core.Settings, s: Strings, actions: ScreenActions) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -140,25 +191,27 @@ private fun CourseCard(group: CourseGroup, now: Long, s: Strings, actions: Scree
                 )
             }
             Spacer(Modifier.height(4.dp))
-            group.items.forEach { ItemRow(it, now, s, actions) }
+            group.items.forEach { ItemRow(it, now, settings.overrides.containsKey(it.id), s, actions) }
         }
     }
 }
 
 @Composable
-private fun ItemRow(item: Item, now: Long, s: Strings, actions: ScreenActions) {
+private fun ItemRow(item: Item, now: Long, isManual: Boolean, s: Strings, actions: ScreenActions) {
     val dark = isSystemInDarkTheme()
     val urgency = Present.urgency(item, now)
     val done = item.status == "submitted"
+    val hidden = item.status == "hidden"
     val (mark, markColor) = when {
         done -> "✓" to if (dark) Palette.GreenOnDark else Palette.Green
+        hidden -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
         item.status == "unknown" -> "?" to MaterialTheme.colorScheme.onSurfaceVariant
         item.kind == "exam" -> "○" to if (dark) Palette.PurpleOnDark else Palette.Purple
         else -> "○" to MaterialTheme.colorScheme.primary
     }
-    val textColor = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    val textColor = if (done || hidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     Row(
-        Modifier.fillMaxWidth().clickable { actions.open(item.url) }.padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clickable { actions.selectItem(item) }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (mark == "○") {
@@ -171,21 +224,106 @@ private fun ItemRow(item: Item, now: Long, s: Strings, actions: ScreenActions) {
         }
         Column(Modifier.weight(1f)) {
             Text(item.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val meta = when {
+            val baseMeta = when {
+                hidden -> s.hiddenLabel
                 done -> s.submitted
                 item.status == "unknown" && item.kind != "exam" -> s.statusUnknownLong
                 else -> s.kind(item.kind)
             }
+            val meta = if (isManual) "$baseMeta · ${s.manualTag}" else baseMeta
             Text(meta, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(8.dp))
-        val (bg, fg) = Palette.pill(urgency, dark)
+        val (bg, fg) = Palette.pill(if (hidden) "done" else urgency, dark)
         Text(
             item.dueAt?.let { Present.formatRemaining(it, now, s) } ?: s.noDate,
             Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
             fontSize = 13.sp, fontWeight = FontWeight.Medium, color = fg, maxLines = 1,
         )
     }
+}
+
+@Composable
+private fun ItemDetailDialog(
+    item: Item,
+    rawItem: Item?,
+    now: Long,
+    settings: app.homeworkwidget.core.Settings,
+    s: Strings,
+    actions: ScreenActions,
+) {
+    val isManual = settings.overrides.containsKey(item.id)
+    val statusText = when (item.status) {
+        "submitted" -> s.submitted
+        "hidden" -> s.hiddenLabel
+        "not_submitted" -> s.statusNotSubmitted
+        else -> s.statusUnknown
+    }
+    val rawStatusText = when (rawItem?.status ?: item.status) {
+        "submitted" -> s.submitted
+        "not_submitted" -> s.statusNotSubmitted
+        else -> s.statusUnknown
+    }
+    val dueText = item.dueAt?.let { due ->
+        val dt = Instant.ofEpochSecond(due).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+        "$dt (${Present.formatRemaining(due, now, s)})"
+    } ?: s.detailDueTbd
+
+    AlertDialog(
+        onDismissRequest = actions::dismissItem,
+        title = { Text(item.title, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${s.detailCourse}: ${item.course}  ${item.courseName}".trim(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${s.detailType}: ${s.kind(item.kind)} (${item.modname})", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${s.detailDue}: $dueText", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    "${s.detailStatus}: $statusText" + if (isManual) " · ${s.manualTag}" else "",
+                    fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (isManual || item.status == "hidden") {
+                    Text("${s.detailMoodleStatus}: $rawStatusText", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (item.status != "submitted") {
+                        OutlinedButton(onClick = { actions.setItemOverride(item.id, "submitted") }, modifier = Modifier.weight(1f)) {
+                            Text(s.markSubmitted, maxLines = 1)
+                        }
+                    }
+                    if (item.status != "not_submitted") {
+                        OutlinedButton(onClick = { actions.setItemOverride(item.id, "not_submitted") }, modifier = Modifier.weight(1f)) {
+                            Text(s.markNotSubmitted, maxLines = 1)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (item.status != "hidden") {
+                        OutlinedButton(onClick = { actions.setItemOverride(item.id, "hidden") }, modifier = Modifier.weight(1f)) {
+                            Text(s.hideItem, maxLines = 1)
+                        }
+                    }
+                    if (isManual) {
+                        OutlinedButton(onClick = { actions.setItemOverride(item.id, null) }, modifier = Modifier.weight(1f)) {
+                            Text(s.restoreAuto, maxLines = 1)
+                        }
+                    }
+                }
+                Button(
+                    onClick = {
+                        actions.dismissItem()
+                        actions.open(item.url)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(s.openInBrowser)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = actions::dismissItem) { Text(s.close) }
+        },
+    )
 }
 
 @Composable
@@ -229,6 +367,14 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
                 Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             }
             TextButton(onClick = actions::openWidgetGuide, modifier = Modifier.fillMaxWidth()) { Text(s.widgetGuideButton) }
+        }
+        Section(s.lateFilterHeading) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(s.hideLateLabel, Modifier.weight(1f), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                Switch(ui.settings.hideLateSubmissions, actions::setHideLateSubmissions)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(s.hideLateHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Section(s.keywordsHeading) {
             Text(s.keywordsHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

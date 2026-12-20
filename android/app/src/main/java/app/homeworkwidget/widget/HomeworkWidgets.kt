@@ -78,7 +78,10 @@ object HomeworkWidgets {
     /** Read on every composition, so updateAll always shows what the last refresh stored. */
     fun model(context: Context): WidgetModel {
         val store = AppGraph.store(context)
-        return widgetModel(store.getToken() != null, store.loadState(), store.loadSnapshot(), AppGraph.now(), ZoneId.systemDefault(), context.strings())
+        return widgetModel(
+            store.getToken() != null, store.loadState(), store.loadSnapshot(),
+            AppGraph.now(), ZoneId.systemDefault(), context.strings(), store.getSettings(),
+        )
     }
 
     /** Number of placed instances of the "list" (4×2) or "next" (2×2) widget on the home screen. */
