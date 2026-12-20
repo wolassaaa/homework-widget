@@ -47,7 +47,9 @@ object AppGraph {
 
     suspend fun refresh(context: Context): RefreshResult {
         val result = refresher(context).refresh()
-        HomeworkWidgets.updateAll(context.applicationContext)
+        val app = context.applicationContext
+        HomeworkWidgets.updateAll(app)
+        ReminderNotifier.checkAndNotify(app)
         return result
     }
 }

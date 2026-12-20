@@ -47,6 +47,10 @@ object NoActions : ScreenActions {
     override fun dismissItem() {}
     override fun setItemOverride(itemId: String, status: String?) {}
     override fun setHideLateSubmissions(on: Boolean) {}
+    override fun setRemindersEnabled(on: Boolean) {}
+    override fun requestNotificationPermission() {}
+    override fun requestIgnoreBatteryOptimizations() {}
+    override fun sendTestReminder() {}
 }
 
 /** Fixed moment (2025-12-16 16:00 HKT) so recorded screenshots can be verified on any later run. */

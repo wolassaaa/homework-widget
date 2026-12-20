@@ -25,4 +25,8 @@ interface ScreenActions {
     /** status: "submitted" | "not_submitted" | "hidden" | null (clear manual override). */
     fun setItemOverride(itemId: String, status: String?)
     fun setHideLateSubmissions(on: Boolean)
+    fun setRemindersEnabled(on: Boolean)
+    fun requestNotificationPermission()
+    fun requestIgnoreBatteryOptimizations()
+    fun sendTestReminder()
 }

@@ -67,6 +67,25 @@ class Strings private constructor(private val zh: Boolean) {
         "开启后，名字含 Late Submission 的迟交箱会默认归到“已隐藏”，不会出现在小组件和未交总数里；同课程正常作业已交时，对应的迟交箱也会自动隐藏。",
         "When on, items named Late Submission move to Hidden and stay out of the widget and pending count. If the matching regular item in the same course is handed in, its late dropbox is hidden automatically.",
     )
+    val remindersHeading get() = t("本地截止提醒", "Local deadline reminders")
+    val remindersToggle get() = t("未交作业到期前发本地通知", "Notify before due dates")
+    val remindersHelp get() = t(
+        "只在手机本地发通知，不上传也不推送到外部应用。会在截止前 24 小时、6 小时、1 小时提醒有明确截止时间的未交作业；已交、已隐藏和迟交箱不会打扰你。",
+        "Local notifications only—nothing is sent to external apps. Reminds you 24 h, 6 h, and 1 h before deadlines for open items with a due date. Handed-in, hidden, and Late Submission items stay quiet.",
+    )
+    val notificationPermissionOk get() = t("通知权限：已允许", "Notifications: Allowed")
+    val notificationPermissionMissing get() = t("通知权限：未开启（收不到提醒）", "Notifications: Off (reminders won't show)")
+    val allowNotifications get() = t("允许通知", "Allow notifications")
+    val batteryOk get() = t("后台保活（忽略电池优化）：已加入白名单", "Battery optimization: Exempt (keep-alive active)")
+    val batteryMissing get() = t("后台保活（忽略电池优化）：未开启，可能被系统休眠杀掉", "Battery optimization: Restricted (may delay refresh)")
+    val allowBattery get() = t("加入电池优化白名单", "Exempt from battery optimization")
+    val testReminderButton get() = t("发一条测试提醒", "Send test reminder")
+    val testReminderSent get() = t("已发送测试通知", "Test reminder sent")
+    val reminderChannelName get() = t("作业截止提醒", "Deadline reminders")
+    val reminderChannelDesc get() = t("作业或考试快截止但还没交时在手机本地提醒", "Local alerts before open homework or exams are due")
+    fun reminderTitle(remaining: String) = t("作业快截止 · 剩 $remaining", "Due soon · $remaining left")
+    val testReminderTitle get() = t("作业提醒测试", "Homework reminder test")
+    val testReminderBody get() = t("本地通知已就绪，未交作业到期前会在这里提醒你。", "Local notifications are ready. You'll be alerted here before deadlines.")
 
     // settings page
     val connectHeading get() = t("连接 Moodle", "Connect Moodle")

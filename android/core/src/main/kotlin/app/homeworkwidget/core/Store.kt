@@ -22,6 +22,10 @@ data class Settings(
     val overrides: Map<String, String> = emptyMap(),
     /** Hide "Late Submission" dropboxes from the main list and widgets by default. */
     val hideLateSubmissions: Boolean = true,
+    /** Local deadline reminder notifications (Android only, no external push). */
+    val remindersEnabled: Boolean = true,
+    /** Hours before deadline to remind. */
+    val reminderHours: List<Int> = listOf(24, 6, 1),
 )
 
 /** What the last refresh found: "no_token" | "ok" | "token_invalid" | "stale". Widgets read this, not the network. */
@@ -89,4 +93,7 @@ class Store(private val dir: File, private val cipher: TokenCipher) {
     fun savePendingLogin(p: PendingLogin) = write("login.json", p)
     fun loadPendingLogin(): PendingLogin? = read("login.json")
     fun clearPendingLogin() { file("login.json").delete() }
+
+    fun saveSentReminders(keys: Set<String>) = write("reminders-sent.json", keys.toList().sorted())
+    fun loadSentReminders(): Set<String> = read<List<String>>("reminders-sent.json")?.toSet() ?: emptySet()
 }

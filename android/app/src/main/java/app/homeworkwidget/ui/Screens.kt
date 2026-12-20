@@ -383,6 +383,42 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { actions.saveKeywords(keywords) }, modifier = Modifier.fillMaxWidth()) { Text(s.saveKeywords) }
         }
+        Section(s.remindersHeading) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(s.remindersToggle, Modifier.weight(1f), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                Switch(ui.settings.remindersEnabled, actions::setRemindersEnabled)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(s.remindersHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (ui.notificationsAllowed) s.notificationPermissionOk else s.notificationPermissionMissing,
+                fontSize = 13.sp,
+                color = if (ui.notificationsAllowed) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+            )
+            if (!ui.notificationsAllowed) {
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(onClick = actions::requestNotificationPermission, modifier = Modifier.fillMaxWidth()) {
+                    Text(s.allowNotifications)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (ui.ignoringBatteryOptimizations) s.batteryOk else s.batteryMissing,
+                fontSize = 13.sp,
+                color = if (ui.ignoringBatteryOptimizations) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+            )
+            if (!ui.ignoringBatteryOptimizations) {
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(onClick = actions::requestIgnoreBatteryOptimizations, modifier = Modifier.fillMaxWidth()) {
+                    Text(s.allowBattery)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = actions::sendTestReminder, modifier = Modifier.fillMaxWidth()) {
+                Text(s.testReminderButton)
+            }
+        }
         Section(s.backgroundHeading) {
             Text(
                 s.backgroundHelp,

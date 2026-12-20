@@ -1,14 +1,19 @@
 package app.homeworkwidget.ui
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -34,6 +39,7 @@ import app.homeworkwidget.core.StoredState
 import app.homeworkwidget.core.TokenLog
 import app.homeworkwidget.data.AppGraph
 import app.homeworkwidget.data.RefreshWorker
+import app.homeworkwidget.data.ReminderNotifier
 import app.homeworkwidget.widget.HomeworkWidgetReceiver
 import app.homeworkwidget.widget.HomeworkWidgets
 import app.homeworkwidget.widget.NextDueWidgetReceiver
@@ -58,6 +64,8 @@ data class UiState(
     val searchQuery: String = "",
     val filter: ListFilter = ListFilter.ALL,
     val selectedItem: Item? = null,
+    val notificationsAllowed: Boolean = false,
+    val ignoringBatteryOptimizations: Boolean = false,
     /** Fixed when the data is read, so every countdown on the page uses the same moment. */
     val now: Long = 0,
     /** Words in the phone's language. */
@@ -67,6 +75,13 @@ data class UiState(
 class MainActivity : ComponentActivity() {
     private var ui by mutableStateOf(UiState())
     private var screen by mutableStateOf(SCREEN_LIST)
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        reload()
+        if (granted) ReminderNotifier.checkAndNotify(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,6 +122,11 @@ class MainActivity : ComponentActivity() {
             message = message, text = strings(), showDemo = BuildConfig.DEBUG && AppGraph.demoFixtures(this) != null,
             listWidgetCount = HomeworkWidgets.placedCount(this, "list"),
             nextWidgetCount = HomeworkWidgets.placedCount(this, "next"),
+            notificationsAllowed = ReminderNotifier.hasNotificationPermission(this),
+            ignoringBatteryOptimizations = run {
+                val pm = getSystemService(POWER_SERVICE) as PowerManager
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.M || pm.isIgnoringBatteryOptimizations(packageName)
+            },
             now = AppGraph.now(),
         )
     }
@@ -224,6 +244,50 @@ class MainActivity : ComponentActivity() {
             store.saveSettings(store.getSettings().copy(hideLateSubmissions = on))
             reload(null)
             lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
+        }
+
+        override fun setRemindersEnabled(on: Boolean) {
+            val store = AppGraph.store(this@MainActivity)
+            store.saveSettings(store.getSettings().copy(remindersEnabled = on))
+            reload(null)
+            if (on) {
+                RefreshWorker.schedule(this@MainActivity)
+                if (!ReminderNotifier.hasNotificationPermission(this@MainActivity)) requestNotificationPermission()
+                else ReminderNotifier.checkAndNotify(this@MainActivity)
+            }
+        }
+
+        override fun requestNotificationPermission() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                val intent = Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(AndroidSettings.EXTRA_APP_PACKAGE, packageName)
+                }
+                runCatching { startActivity(intent) }.onFailure { openAppSettings() }
+            }
+        }
+
+        @SuppressLint("BatteryLife")
+        override fun requestIgnoreBatteryOptimizations() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val intent = Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+                runCatching { startActivity(intent) }.onFailure { openAppSettings() }
+            } else {
+                openAppSettings()
+            }
+        }
+
+        override fun sendTestReminder() {
+            if (ReminderNotifier.sendTest(this@MainActivity)) {
+                Toast.makeText(this@MainActivity, strings().testReminderSent, Toast.LENGTH_SHORT).show()
+            } else {
+                requestNotificationPermission()
+            }
         }
 
         override fun openAppSettings() {
