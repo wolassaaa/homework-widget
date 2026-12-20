@@ -65,7 +65,23 @@ class Strings private constructor(private val zh: Boolean) {
     )
     val addListWidget get() = t("放 4×2 列表小组件", "Add the 4×2 list widget")
     val addNextWidget get() = t("放 2×2 最近截止小组件", "Add the 2×2 due-next widget")
+    fun widgetStatus(listCount: Int, nextCount: Int) = t(
+        "桌面状态：4×2 列表已放 $listCount 个 · 2×2 倒计时已放 $nextCount 个",
+        "On home screen: $listCount list (4×2) · $nextCount due-next (2×2)",
+    )
+    val pinRequested get() = t(
+        "已向桌面发送添加请求。荣耀手机如果没有弹出确认窗，多半是被“创建桌面快捷方式”权限拦截了——点下方看荣耀手动添加步骤，或先去系统设置打开该权限。",
+        "Sent the request to your home screen. If no prompt appeared (common on Honor phones), tap the guide below to add it by hand or enable the \"Create home screen shortcuts\" permission.",
+    )
     val pinUnsupported get() = t("这个桌面不支持一键放置，请按上面的路径手动添加。", "This home screen can't place widgets for apps. Add it by hand as described above.")
+    val widgetGuideButton get() = t("荣耀 / 华为找不到小组件？点这里看步骤", "Can't find the widget on Honor? See steps")
+    val widgetGuideTitle get() = t("荣耀手机添加小组件步骤", "Adding the widget on Honor (MagicOS)")
+    val widgetGuideSteps get() = t(
+        "1. 最稳的手动路径（经典小工具）：\n回到桌面 → 双指捏合（两指向中间聚拢）→ 点底部「桌面卡片」→ 一路滑到最底部 → 点「经典小工具」（部分版本叫「窗口小工具」）→ 找到「作业」并拖到桌面空白处。\n\n2. 让“一键放置”生效：\n点下方「打开系统设置」→ 权限 → 开启「创建桌面快捷方式」，再回来点一键放置按钮。\n\n3. 列表里还是看不到？\n检查桌面是否开启了“锁定布局”、当前桌面是否有 4×2 空白格；刚装完 App 时锁屏再解锁或重启手机可刷新荣耀桌面缓存。",
+        "1. Most reliable manual path (Classic widgets):\nGo to your home screen → pinch two fingers together → tap \"Home screen cards\" → scroll all the way down → tap \"Classic widgets\" → find \"Homework\" and drag it onto an empty spot.\n\n2. Make the one-tap buttons work:\nTap \"Open system settings\" below → Permissions → turn on \"Create home screen shortcuts\", then come back and tap the button again.\n\n3. Still missing from the list?\nCheck that home screen layout isn't locked and there is a 4×2 empty space. Locking/unlocking or rebooting after installing refreshes Honor's launcher cache.",
+    )
+    val gotIt get() = t("知道了", "Got it")
+    val widgetPinnedToast get() = t("已添加到桌面", "Added to home screen")
     val loginNoReturnHelp get() = t(
         "登录页很慢？学校登录要经过美国的 Duo，手机不开 VPN 可能要等很久，开了再点上面的按钮会快很多。30 分钟内哪个页面登录完都算。登录完没跳回来，也再点一次上面的按钮。还不行就用下面的手动粘贴。",
         "Sign-in page slow? School sign-in goes through Duo in the US; without a VPN it can take a long time, so turn one on and tap the button above again. Finishing in any tab within 30 minutes counts. Signed in but not back here? Tap the button again too. If not, paste a token below.",

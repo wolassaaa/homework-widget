@@ -1,8 +1,12 @@
 package app.homeworkwidget.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -75,6 +79,20 @@ object HomeworkWidgets {
     fun model(context: Context): WidgetModel {
         val store = AppGraph.store(context)
         return widgetModel(store.getToken() != null, store.loadState(), store.loadSnapshot(), AppGraph.now(), ZoneId.systemDefault(), context.strings())
+    }
+
+    /** Number of placed instances of the "list" (4×2) or "next" (2×2) widget on the home screen. */
+    fun placedCount(context: Context, kind: String): Int {
+        val receiver = if (kind == "next") NextDueWidgetReceiver::class.java else HomeworkWidgetReceiver::class.java
+        return runCatching {
+            AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, receiver)).size
+        }.getOrDefault(0)
+    }
+}
+
+class WidgetPinnedReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Toast.makeText(context, context.strings().widgetPinnedToast, Toast.LENGTH_SHORT).show()
     }
 }
 

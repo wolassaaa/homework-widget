@@ -5,4 +5,14 @@
     <string name="widget_list_desc">Your nearest homework, whether it\'s handed in, and how long is left</string>
     <string name="widget_next_name">Homework: due next</string>
     <string name="widget_next_desc">The one due soonest</string>
+    <string name="preview_list_count">3</string>
+    <string name="preview_list_header">to hand in</string>
+    <string name="preview_item_1">Database Assignment 3</string>
+    <string name="preview_meta_1">COMP3015</string>
+    <string name="preview_due_1">5 h</string>
+    <string name="preview_item_2">Midterm Review Quiz</string>
+    <string name="preview_meta_2">MATH2205 · Exam</string>
+    <string name="preview_due_2">2 d</string>
+    <string name="preview_next_label">Due next</string>
+    <string name="preview_next_more">2 more to hand in</string>
 </resources>

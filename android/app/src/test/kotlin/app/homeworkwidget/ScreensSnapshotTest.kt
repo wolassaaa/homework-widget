@@ -37,6 +37,8 @@ object NoActions : ScreenActions {
     override fun setDemo(on: Boolean) {}
     override fun openAppSettings() {}
     override fun addWidget(kind: String) {}
+    override fun openWidgetGuide() {}
+    override fun dismissWidgetGuide() {}
 }
 
 /** Fixed moment (2025-12-16 16:00 HKT) so recorded screenshots can be verified on any later run. */

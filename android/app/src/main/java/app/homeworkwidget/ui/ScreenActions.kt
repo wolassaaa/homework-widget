@@ -13,4 +13,6 @@ interface ScreenActions {
     fun openAppSettings()
     /** Asks the launcher to place a widget: "list" (4×2) or "next" (2×2). */
     fun addWidget(kind: String)
+    fun openWidgetGuide()
+    fun dismissWidgetGuide()
 }

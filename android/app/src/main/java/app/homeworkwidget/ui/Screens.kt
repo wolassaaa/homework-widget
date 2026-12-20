@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -218,9 +219,16 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
         }
         Section(s.widgetHeading) {
             Text(s.widgetHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(6.dp))
+            Text(s.widgetStatus(ui.listWidgetCount, ui.nextWidgetCount), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { actions.addWidget("list") }, modifier = Modifier.fillMaxWidth()) { Text(s.addListWidget) }
             OutlinedButton(onClick = { actions.addWidget("next") }, modifier = Modifier.fillMaxWidth()) { Text(s.addNextWidget) }
+            ui.widgetPinNote?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = actions::openWidgetGuide, modifier = Modifier.fillMaxWidth()) { Text(s.widgetGuideButton) }
         }
         Section(s.keywordsHeading) {
             Text(s.keywordsHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -251,6 +259,27 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+    if (ui.showWidgetGuide) {
+        AlertDialog(
+            onDismissRequest = actions::dismissWidgetGuide,
+            title = { Text(s.widgetGuideTitle) },
+            text = {
+                Text(
+                    s.widgetGuideSteps,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    fontSize = 14.sp,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { actions.dismissWidgetGuide(); actions.openAppSettings() }) {
+                    Text(s.openSystemSettings)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = actions::dismissWidgetGuide) { Text(s.gotIt) }
+            },
+        )
     }
 }
 

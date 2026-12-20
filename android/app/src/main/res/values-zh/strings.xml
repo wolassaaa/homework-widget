@@ -5,4 +5,14 @@
     <string name="widget_list_desc">最紧的几项作业、交没交、还有多久</string>
     <string name="widget_next_name">作业：最近截止</string>
     <string name="widget_next_desc">离截止最近的一项</string>
+    <string name="preview_list_count">3</string>
+    <string name="preview_list_header">项没交</string>
+    <string name="preview_item_1">数据库作业 3</string>
+    <string name="preview_meta_1">COMP3015</string>
+    <string name="preview_due_1">5 小时</string>
+    <string name="preview_item_2">期中测验</string>
+    <string name="preview_meta_2">MATH2205 · 考试</string>
+    <string name="preview_due_2">2 天</string>
+    <string name="preview_next_label">最近截止</string>
+    <string name="preview_next_more">还有 2 项没交</string>
 </resources>

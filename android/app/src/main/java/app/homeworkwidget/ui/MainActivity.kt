@@ -1,5 +1,6 @@
 package app.homeworkwidget.ui
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -32,7 +33,9 @@ import app.homeworkwidget.core.TokenLog
 import app.homeworkwidget.data.AppGraph
 import app.homeworkwidget.data.RefreshWorker
 import app.homeworkwidget.widget.HomeworkWidgetReceiver
+import app.homeworkwidget.widget.HomeworkWidgets
 import app.homeworkwidget.widget.NextDueWidgetReceiver
+import app.homeworkwidget.widget.WidgetPinnedReceiver
 import kotlinx.coroutines.launch
 
 /** What the two pages draw. Rebuilt from the store after every change. */
@@ -46,6 +49,10 @@ data class UiState(
     val loginPending: Boolean = false,
     val message: String? = null,
     val showDemo: Boolean = false,
+    val listWidgetCount: Int = 0,
+    val nextWidgetCount: Int = 0,
+    val widgetPinNote: String? = null,
+    val showWidgetGuide: Boolean = false,
     /** Fixed when the data is read, so every countdown on the page uses the same moment. */
     val now: Long = 0,
     /** Words in the phone's language. */
@@ -93,6 +100,8 @@ class MainActivity : ComponentActivity() {
             hasToken = store.getToken() != null, state = store.loadState(), snapshot = store.loadSnapshot(),
             settings = store.getSettings(), tokenLog = store.tokenLog(), loginPending = store.loadPendingLogin() != null,
             message = message, text = strings(), showDemo = BuildConfig.DEBUG && AppGraph.demoFixtures(this) != null,
+            listWidgetCount = HomeworkWidgets.placedCount(this, "list"),
+            nextWidgetCount = HomeworkWidgets.placedCount(this, "next"),
             now = AppGraph.now(),
         )
     }
@@ -172,10 +181,22 @@ class MainActivity : ComponentActivity() {
         override fun addWidget(kind: String) {
             val manager = AppWidgetManager.getInstance(this@MainActivity)
             val receiver = if (kind == "next") NextDueWidgetReceiver::class.java else HomeworkWidgetReceiver::class.java
+            val callback = PendingIntent.getBroadcast(
+                this@MainActivity, if (kind == "next") 2 else 1,
+                Intent(this@MainActivity, WidgetPinnedReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
             val placed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported &&
-                runCatching { manager.requestPinAppWidget(ComponentName(this@MainActivity, receiver), null, null) }.getOrDefault(false)
-            if (!placed) reload(strings().pinUnsupported)
+                runCatching { manager.requestPinAppWidget(ComponentName(this@MainActivity, receiver), null, callback) }.getOrDefault(false)
+            ui = if (!placed) {
+                ui.copy(widgetPinNote = strings().pinUnsupported, showWidgetGuide = true)
+            } else {
+                ui.copy(widgetPinNote = strings().pinRequested)
+            }
         }
+
+        override fun openWidgetGuide() { ui = ui.copy(showWidgetGuide = true) }
+        override fun dismissWidgetGuide() { ui = ui.copy(showWidgetGuide = false) }
 
         override fun openAppSettings() {
             startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))

@@ -38,7 +38,7 @@
 <body>
 <main>
   <h1>作业小组件 · 问题清单</h1>
-  <p class="sub">初期试用中收集到的问题。更新于 2026-12-19。版本：Windows 0.1.4 · 安卓 0.1.4 · iPad 脚本 0.1.1</p>
+  <p class="sub">初期试用中收集到的问题。更新于 2026-12-20。版本：Windows 0.1.5 · 安卓 0.1.5 · iPad 脚本 0.1.1</p>
   <div class="legend">
     <span class="st fixed">已修</span><span>改好并在电脑上验证过</span>
     <span class="st verify">待实测</span><span>改好了，要你在真机或真实账号上确认</span>
@@ -81,8 +81,12 @@
     <p>平时只是一条很小的悬浮窗，比如"3 项没交 · 最近 5 小时"，可以拖到屏幕任意位置；点开后打开一个本地 HTML 网页，在里面看完整的列表和详情。你说不急，排在这批问题之后。</p>
   </div>
   <div class="item">
-    <div class="head"><span class="title">学校登录用的独立 Edge 窗口，第一次打开时导入了平时浏览器的历史记录</span><span class="tag">待查</span><span class="st todo">待做</span></div>
-    <p>不影响功能，那个窗口的数据只保存在你自己电脑上（<code>%LOCALAPPDATA%\HomeworkWidget\SchoolBrowser</code>）。我会查一下怎么让它不导入，保持这个窗口干净。</p>
+    <div class="head"><span class="title">学校登录用的独立 Edge 窗口，第一次打开时导入了平时浏览器的历史记录</span><span class="tag">0.1.5</span><span class="st fixed">已修</span></div>
+    <p>启动前会在 <code>SchoolBrowser</code> 配置目录预先写入 <code>First Run</code> / <code>FirstLaunchAfterInstallation</code> 标记文件，并改用 <code>--inprivate</code>（Chrome 为 <code>--incognito</code>）和 <code>--disable-sync</code> 启动，不再导入或同步平时浏览器的历史记录。若想清掉旧目录里已导入的内容，直接删掉 <code>%LOCALAPPDATA%\HomeworkWidget\SchoolBrowser</code> 即可。</p>
+  </div>
+  <div class="item">
+    <div class="head"><span class="title">一批可靠性与界面细节修复（双击唤起、刷新中状态、滚动越界等）</span><span class="tag">0.1.5</span><span class="st fixed">已修</span></div>
+    <p>双击 exe 可唤起隐藏在托盘里的窗口；<code>MoodleClient</code> 计时器改用 <code>Stopwatch</code>（避免开机 24.9 天后 <code>Environment.TickCount</code> 溢出）；<code>Store</code> 读写加锁并使用唯一临时文件名原子替换；标题栏在刷新时显示“刷新中…”，并修复窄窗文字负宽度、列表缩短后的空白滚动、设置页滚轮串位、保存按钮文案不重置、拖拽重复写配置和 GDI 字体/图标句柄释放。</p>
   </div>
 
   <h2>以后</h2>
@@ -95,8 +99,8 @@
   <h2>安卓（荣耀）</h2>
 
   <div class="item">
-    <div class="head"><span class="title">在桌面上找不到"作业"小组件</span><span class="tag">0.1.2</span><span class="st verify">模拟器通过，待荣耀实测</span></div>
-    <p>MagicOS 7 及以上，第三方 app 的小组件不在"卡片"列表里，要这样找：<b>双指捏合桌面 → 桌面卡片 → 底部"经典小工具" → 作业</b>。0.1.2 在设置页加了"放到桌面"两个按钮，可以直接调出系统的放置窗口；还给小组件加了预览图，免得在列表里显示成空白。<b>Android 17 模拟器实测：</b>点按钮会弹出系统放置窗口，预览图正常，两个小组件都能放上桌面；从 0.1.2 覆盖升级到 0.1.3 后，小组件仍然保留。荣耀桌面要你在手机上再确认一次。</p>
+    <div class="head"><span class="title">在桌面上找不到"作业"小组件 / 点按钮没反应</span><span class="tag">0.1.5</span><span class="st verify">已加强，待荣耀实测</span></div>
+    <p>MagicOS 7 及以上，第三方 app 的小组件不在"卡片"列表里，要这样找：<b>双指捏合桌面 → 桌面卡片 → 底部"经典小工具" → 作业</b>。此前在荣耀上容易失败或看不出原因：一是一键放置提示文字显示在页面最顶部，滚下去根本看不到；二是荣耀桌面调用 <code>requestPinAppWidget</code> 常返回 true，但可能被“创建桌面快捷方式”权限静默拦截且清单缺 <code>INSTALL_SHORTCUT</code>；三是 2×2 配置缺少 <code>minResizeWidth/Height</code>，两个小组件也缺 Android 12+ <code>previewLayout</code>。0.1.5 已全部补齐：在卡片内实时显示桌面已放置数量、按钮下方直接给内联反馈和结果 Toast、并加了荣耀分步引导弹窗（含直跳系统设置按钮）。请装上 0.1.5 在荣耀真机再确认。</p>
   </div>
   <div class="item">
     <div class="head"><span class="title">手机上学校登录很慢、登录不上</span><span class="tag">0.1.2</span><span class="st verify">Chrome 通过，荣耀浏览器待实测</span></div>
@@ -123,8 +127,8 @@
   <h2>数据</h2>
 
   <div class="item">
-    <div class="head"><span class="title">5 个测验的"交没交"读取失败，显示为状态未知</span><span class="tag">三端</span><span class="st todo">待做</span></div>
-    <p>Moodle 对这几个测验的尝试记录查询返回了错误，可能是测验还没开放，或者设置了访问限制。目前标成"状态未知"（问号），不会漏掉。之后在 Windows 版里记下错误代码，再判断要不要特殊处理。</p>
+    <div class="head"><span class="title">5 个测验的"交没交"读取失败，显示为状态未知</span><span class="tag">0.1.5 已抓码</span><span class="st decide">待你决定</span></div>
+    <p>0.1.5 在 <code>Snapshot.ErrorDetails</code> 中记录了精确的 Moodle 错误码。2026-12-20 实测 5 个测验（<code>quiz:1962504</code>、<code>1996148</code>、<code>1996151</code>、<code>1996162</code>、<code>2019571</code>）<b>全部返回 <code>requireloginerror</code></b>——通常是课程或测验设置了前置访问限制、尚未开放，或需要网页端额外确认。目前保持标成“状态未知”不漏项；后续可决定是否给这类测验单独提示“需在网页查看”。</p>
   </div>
   <div class="item">
     <div class="head"><span class="title">Turnitin 作业读不到"交没交"</span><span class="tag">三端</span><span class="st known">已知限制</span></div>
