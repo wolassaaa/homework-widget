@@ -1,67 +1,103 @@
-# 作业小组件
+<div align="center">
 
-一眼看到 Moodle（HKBU buelearning）上还剩哪些作业和考试、交了没、离截止还有多久。只看，不提醒、不提交。
+# 📚 Homework Widget · 作业小组件
 
-| 端 | 状态 | 位置 |
-|---|---|---|
-| Windows | 可用：常驻桌面小窗口 | `win/`（C# WinForms，.NET Framework 4.8） |
-| iPad | 可用：Scriptable 脚本小组件（待真机验证） | `ipad/`（复用 `core/`，打包成 `dist/作业.js`） |
-| 安卓 | 可用：两个桌面小组件 + 两页 app（待真机验证） | `android/`（Kotlin，Compose + Glance） |
+**100% 纯只读 · Moodle（HKBU buelearning）作业倒计时、课程公告、课件自动同步与 HKBU 4.0 绩点估算助手**
 
-## 界面语言
+[![Latest Release](https://img.shields.io/github/v/release/wolassaaa/homework-widget?style=for-the-badge&color=1A73E8&label=Download)](https://github.com/wolassaaa/homework-widget/releases/latest)
+[![Android](https://img.shields.io/badge/Android-Kotlin%20%2B%20Material%203-3DDC84?style=for-the-badge&logo=android&logoColor=white)](android/)
+[![Windows](https://img.shields.io/badge/Windows-C%23%20.NET%204.8%20(~25MB)-0078D4?style=for-the-badge&logo=windows&logoColor=white)](win/)
+[![Read-Only](https://img.shields.io/badge/Moodle%20API-100%25%20Read--Only-137333?style=for-the-badge)](#安全与纯只读承诺)
 
-三端都跟随系统语言：系统是中文（简体、繁体都算）就显示中文，其他语言一律显示英文。课程名和作业名是 Moodle 上的原文，不翻译。想在 Windows 上临时看另一种语言，可以先设置环境变量 `HW_LANG=en`（或 `zh`）再启动。
+[⬇️ 下载最新 Android 正式签名 APK (v0.4.0)](https://github.com/wolassaaa/homework-widget/releases/latest) · [📖 安卓安装指引](docs/安卓安装.md) · [🔑 令牌获取说明](docs/安装与令牌.md)
 
-## Windows
+</div>
 
-- 安装包 `dist\HomeworkWidget-0.1.5-win.zip`。资源占用（演示数据、空闲时实测）：私有内存约 24–25 MB，单个约 90 KB 的 exe，无需另装运行时。对比：同样功能的 Electron 版约 168 MB。
-- 连接 Moodle：设置页“用学校账号登录”（和 Academic OS 同一种学校网页登录），或手动粘贴令牌。见 [docs/安装与令牌.md](docs/安装与令牌.md)。
+---
 
-构建与测试（SDK 装在 `G:\devtools\dotnet-sdk`）：
+## ✨ 实机界面预览（Material Design 3 · 浅色 / 深色自适应）
 
-```powershell
-$env:NUGET_PACKAGES = "G:\devtools\nuget-packages"
-G:\devtools\dotnet-sdk\dotnet.exe test win\HomeworkWidget.Tests
-G:\devtools\dotnet-sdk\dotnet.exe build win\HomeworkWidget\HomeworkWidget.csproj -c Release
-```
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/widgets-dual-light.png" alt="Material 3 桌面小组件浅色" width="240" /><br />
+      <sub><b>桌面小组件（浅色）</b><br/>4×1 横条 + 2×2 考试卡 + 4×2 倒计时双卡</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/widgets-dual-dark.png" alt="Material 3 桌面小组件深色" width="240" /><br />
+      <sub><b>桌面小组件（深色）</b><br/>紧迫度动态变色 + 5 格进度条</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/widget-gpa-light.png" alt="4×2 成绩折线与预估 GPA 小组件" width="240" /><br />
+      <sub><b>4×2 成绩折线 & 预估 GPA</b><br/>支持隐私模式一键隐藏分数</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/app-grades-trend.png" alt="成绩与 GPA 折线页" width="240" /><br />
+      <sub><b>HKBU 4.0 预估 GPA</b><br/>85/90 起 A 切换 + 走势折线 + 期末模拟</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/app-weight-breakdown.png" alt="单科三段权重拆解" width="240" /><br />
+      <sub><b>单科权重深度拆解</b><br/>官方总评 + 三段权重条 + 提分/丢分项</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/app-teacher-feedback.png" alt="老师评语与班均分对比" width="240" /><br />
+      <sub><b>老师评语 & 班均分对比</b><br/>点击单科成绩项直读 Feedback</sub>
+    </td>
+  </tr>
+</table>
 
-产物：`win\HomeworkWidget\bin\Release\net48\HomeworkWidget.exe` 和 `.exe.config`。
+---
 
-演示模式（不连 Moodle，用测试样本）：Debug 构建后设 `HW_FAKE=1` 再运行；`HW_DATA_DIR` 可指定数据目录。
+## 🎯 核心功能一览
 
-## 安卓
+| 模块 | 核心能力 |
+|---|---|
+| **📋 待办与课程公告** | 按课程 / 按截止时间一键切换、搜索与筛选、手动标记已交/隐藏、自动读取 **Moodle 活动完成度**（减少状态未知 `?`）、顶部紧凑展示 **最新课程公告（Announcements）**、本地 24h/6h/1h 截止提醒 |
+| **📈 成绩与 HKBU GPA** | **HKBU 4.0 预估绩点**（支持 `85 分起 A` / `90 分起 A` 切换 + 保守~乐观分布区间）、成绩走势折线、未来 14 天截止负荷折线、**期末假设模拟滑块**、三段权重条（已到手/已丢分/未评）、`↑提分 / ↓丢分` 拆解、拿 A 均分反推、**官方总评 / 老师评语 / 班均分对比** |
+| **🧩 5 款精选桌面小组件** | `4×1 紧凑横条`、`4×2 倒计时双卡`、`4×2 日程时间轴`、`4×4 全览仪表盘`、`4×2 成绩折线 & 预估 GPA`；点击全部直达 App 对应详情页 |
+| **🛡️ 隐私与权限自检** | 一键隐藏成绩与 GPA（主界面隐藏入口 + 桌面小组件自动遮罩）、支持单科隐藏；内置 **Moodle Key 只读权限自检**，一键查看学校开放的全部只读接口 |
+| **🌐 三语即时切换** | **简体中文 / 繁體中文 / English** 一键切换，App 与全部桌面小组件同步刷新 |
+| **💻 多端协同** | **Android**（Kotlin + Jetpack Compose + Glance）、**Windows**（C# .NET Framework 4.8，约 25 MB 极低内存占用，支持托盘后台与定时增量同步课件到本地文件夹）、**iPad**（Scriptable 轻量脚本） |
 
-- 安装包 `dist\HomeworkWidget-0.1.7-android.apk`，约 2.3 MB。权限包含联网、本地截止提醒通知（`POST_NOTIFICATIONS`）、后台保活（`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`）、兼容荣耀/华为桌面添加小组件的“创建桌面快捷方式”（`INSTALL_SHORTCUT`），加上后台刷新库 WorkManager 自带的几项（保持唤醒、查网络状态、开机后恢复刷新）。安装、连接 Moodle、放小组件、荣耀后台设置：见 [docs/安卓安装.md](docs/安卓安装.md)。
-- `android/core`：纯 Kotlin（不依赖 Android），与 C# 版同一套规则：分流、Moodle 只读客户端、抓取合并、倒计时、令牌存储、刷新状态机、学校登录、小组件和列表要显示什么。共 71 个测试。
-- `android/app`：两个 Compose 页面（按科目列表、设置），两个 Glance 小组件（4×2、2×2），用 Android Keystore 加密令牌，WorkManager 每 30 分钟刷新一次。
-- 截图测试：Paparazzi 在电脑上直接渲染两个页面和两个小组件，共 14 张，存放在 `android/app/src/test/snapshots/images`，时间固定，可以用来做回归对比。
+---
 
-工具链都装在 `G:\devtools`：JDK 21 `G:\devtools\jdk21`（Gradle 和 Paparazzi 用，字节码目标仍是 17）、Android SDK `G:\devtools\android-sdk`（编译用 37.1 平台）、Gradle 缓存 `G:\devtools\gradle-home`。`android\local.properties`（不进 git）里写着 `sdk.dir`。签名密钥仍在 `D:\android-keys`。
+## 🔒 安全与纯只读承诺
+
+- **严格白名单只读**：客户端代码内置 `ALLOWED_FUNCTIONS` 白名单，**绝不调用任何提交、修改、发帖或删除类 Moodle API**。
+- **零中转服务器**：App / 桌面端直接与学校 Moodle（`buelearning.hkbu.edu.hk`）通信，不经过任何第三方服务器。
+- **本机加密存储**：Android 端使用 Android Keystore 加密存储令牌；Windows 端使用 Windows DPAPI（`ProtectedData`）加密存储；签发证书与密钥文件不进入仓库。
+
+---
+
+## 📱 多端状态与构建说明
+
+| 平台 | 技术栈 | 当前状态 | 路径 |
+|---|---|---|---|
+| **Android** | Kotlin · Jetpack Compose · Material 3 · Glance | ✅ `v0.4.0` 正式签名可用 | [`android/`](android/) |
+| **Windows** | C# · WinForms · .NET Framework 4.8（~25 MB 内存） | 🚧 正在对齐 `v0.4.0` 全功能 + 定时同步课件文件夹 | [`win/`](win/) |
+| **iPad** | JavaScript · Scriptable（~34 KB 单文件） | ✅ 可用 | [`ipad/`](ipad/) |
+
+### Android 构建与测试
 
 ```powershell
 cd android
-$env:JAVA_HOME = "G:\devtools\jdk21"; $env:GRADLE_USER_HOME = "G:\devtools\gradle-home"; $env:ANDROID_USER_HOME = "G:\devtools\android-home"
-.\gradlew :core:test                 # 逻辑测试
-.\gradlew :app:verifyPaparazziDebug  # 截图对比（改了界面后用 recordPaparazziDebug 重录，再看图）
-.\gradlew :app:assembleRelease       # 签名的 release APK（签名密钥在 D:\android-keys，不在仓库里）
+.\gradlew :core:test              # 运行 98 项核心逻辑单元测试
+.\gradlew :app:assembleRelease    # 构建正式签名 APK（签名配置位于本地，不入库）
 ```
 
-这台电脑的内存比较紧，`android/gradle.properties` 把 Gradle 守护进程限制在 1.5 GB，Kotlin 在同一进程里编译。如果构建时提示 "daemon disappeared"，先关掉一些程序再重试。
+### Windows 构建与测试
 
-演示数据：debug 版的设置页底部有"用演示数据"开关（release 版没有），用的是与 JS、C# 共用的测试样本。改了样本后要同步：`node core/test/export-fixtures.js android/core/src/test/resources/fixtures.json`，再把它复制到 `android/app/src/debug/assets/`。
+```powershell
+dotnet test win\HomeworkWidget.Tests
+dotnet build win\HomeworkWidget\HomeworkWidget.csproj -c Release
+```
 
-## iPad
-
-- 脚本 `dist\作业.js`，是一个约 34 KB 的单文件，放进免费 App Scriptable 里运行，小组件支持中号、大号、超大号和小号。安装、粘贴令牌、放小组件：见 [docs/iPad安装.md](docs/iPad安装.md)。
-- `ipad/src`：`model.js`（小组件要显示什么，与安卓同一套规则）、`refresh.js`（令牌存钥匙串、缓存、刷新状态机）、`render.js`（拼出 Scriptable 小组件）、`main.js`（入口：在小组件里刷新并绘制，在 app 里弹出粘贴令牌或刷新的菜单）。
-- `ipad/build.js` 把 `core/src` 和 `ipad/src` 打包成一个文件，并把 `EXAM_KEYWORDS` 放在最上面，方便改。
+### iPad (Scriptable) 构建与测试
 
 ```powershell
 cd ipad
-npm test        # 43 个测试，包括在 node 的 vm 里模拟 Scriptable，把打包好的脚本完整跑一遍
+npm test
 npm run build   # 生成 dist\作业.js
 ```
-
-## core/（JS）
-
-与 C# 版同一套规则的纯 JS 实现（分流、Moodle 只读客户端、抓取合并、倒计时），留给 iPad 的 Scriptable 用。`cd core; npm test`。测试样本 `core/test/fixtures.js` 是两种语言共用的来源：改了样本后运行 `node core/test/export-fixtures.js win/HomeworkWidget.Tests/fixtures.json`。
