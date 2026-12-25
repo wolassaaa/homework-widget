@@ -91,6 +91,40 @@ object Present {
         return "$text%"
     }
 
+    /** Splits remaining time into (bigNumber, unitLabel) for hero countdown widgets. */
+    fun countdownParts(dueAt: Long?, now: Long, s: Strings = Strings.CHINESE): Pair<String, String> {
+        if (dueAt == null) return "—" to s.noDate
+        val diff = dueAt - now
+        val a = abs(diff)
+        if (diff < 0) {
+            return when {
+                a < HOUR -> "${a / MIN}" to s.overdueUnit(s.unitMin)
+                a < DAY -> "${a / HOUR}" to s.overdueUnit(s.unitHour)
+                else -> "${a / DAY}" to s.overdueUnit(s.unitDay)
+            }
+        }
+        return when {
+            diff < HOUR -> "${diff / MIN}" to s.unitMin
+            diff < DAY -> "${diff / HOUR}" to s.unitHour
+            else -> {
+                val days = diff / DAY
+                val hours = diff % DAY / HOUR
+                if (diff < 3 * DAY && hours > 0) "$days" to s.unitDayPlusHours(hours)
+                else "$days" to s.unitDay
+            }
+        }
+    }
+
+    /** Urgency progress in 1..total segments (higher = closer to deadline). */
+    fun countdownSegments(dueAt: Long?, now: Long, total: Int = 5): Int {
+        if (dueAt == null) return 1
+        val diff = dueAt - now
+        if (diff <= 0) return total
+        val window = 7.0 * DAY
+        val ratio = (1.0 - (diff.toDouble() / window).coerceIn(0.0, 0.92)).coerceIn(0.1, 1.0)
+        return kotlin.math.ceil(ratio * total).toInt().coerceIn(1, total)
+    }
+
     fun isPending(i: Item): Boolean = i.status != "submitted" && i.status != "hidden"
 
     /** "red" | "amber" | "normal" | "done" */

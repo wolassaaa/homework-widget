@@ -44,6 +44,7 @@ import app.homeworkwidget.widget.ExamsWidgetReceiver
 import app.homeworkwidget.widget.HomeworkWidgetReceiver
 import app.homeworkwidget.widget.HomeworkWidgets
 import app.homeworkwidget.widget.LargeListWidgetReceiver
+import app.homeworkwidget.widget.MiniCountdownWidgetReceiver
 import app.homeworkwidget.widget.NextDueWidgetReceiver
 import app.homeworkwidget.widget.StripWidgetReceiver
 import app.homeworkwidget.widget.WidgetPinnedReceiver
@@ -215,6 +216,7 @@ class MainActivity : ComponentActivity() {
                 "strip" -> StripWidgetReceiver::class.java to 3
                 "large" -> LargeListWidgetReceiver::class.java to 4
                 "exams" -> ExamsWidgetReceiver::class.java to 5
+                "mini" -> MiniCountdownWidgetReceiver::class.java to 6
                 else -> HomeworkWidgetReceiver::class.java to 1
             }
             val callback = PendingIntent.getBroadcast(

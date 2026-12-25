@@ -11,6 +11,8 @@
     <string name="widget_large_desc">大尺寸卡片，显示考试/作业统计、占比和完整列表</string>
     <string name="widget_exams_name">作业：考试倒计时 (2×2)</string>
     <string name="widget_exams_desc">紫色专属卡片，只盯最近的考试与占比</string>
+    <string name="widget_mini_name">作业：迷你倒计时 (2×1)</string>
+    <string name="widget_mini_desc">超小巧倒计时胶囊，随紧迫度变色</string>
     <string name="preview_list_count">3</string>
     <string name="preview_list_header">项没交</string>
     <string name="preview_item_1">数据库作业 3</string>

@@ -67,6 +67,11 @@ data class WidgetRow(
     val status: String,
     val url: String,
     val weightLabel: String? = null,
+    val course: String = "",
+    val countdownNumber: String = "—",
+    val countdownUnit: String = "",
+    val countdownSegments: Int = 1,
+    val dueClock: String? = null,
 )
 
 /** Everything a home-screen widget shows, decided without Android so it can be tested. */
@@ -94,6 +99,8 @@ fun widgetModel(
     if (snapshot == null) return WidgetModel.Loading
     val pending = Present.sortItems(Present.applySettings(snapshot.items, settings).filter(Present::isPending))
     if (pending.isEmpty()) return WidgetModel.AllDone
+    val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
+    val tomorrow = today.plusDays(1)
     val rows = pending.map { i ->
         val weight = Present.formatWeight(i.weightPercent)
         val parts = buildList {
@@ -104,11 +111,24 @@ fun widgetModel(
                 i.status == "unknown" -> add(s.statusUnknown)
             }
         }
+        val (num, unit) = Present.countdownParts(i.dueAt, now, s)
+        val clock = i.dueAt?.let { due ->
+            val zdt = Instant.ofEpochSecond(due).atZone(zone)
+            val hm = zdt.format(DateTimeFormatter.ofPattern("HH:mm"))
+            when (zdt.toLocalDate()) {
+                today -> s.dueClockToday(hm)
+                tomorrow -> s.dueClockTomorrow(hm)
+                else -> zdt.format(DateTimeFormatter.ofPattern("M/d HH:mm"))
+            }
+        }
         WidgetRow(
             title = i.title, meta = parts.joinToString(" · "),
             remaining = i.dueAt?.let { Present.formatRemaining(it, now, s) } ?: s.noDate,
             urgency = Present.urgency(i, now), kind = i.kind, status = i.status, url = i.url,
-            weightLabel = weight,
+            weightLabel = weight, course = i.course,
+            countdownNumber = num, countdownUnit = unit,
+            countdownSegments = Present.countdownSegments(i.dueAt, now),
+            dueClock = clock,
         )
     }
     return WidgetModel.Items(pending.size, rows, staleLabel(snapshot.fetchedAt, now, zone, s))

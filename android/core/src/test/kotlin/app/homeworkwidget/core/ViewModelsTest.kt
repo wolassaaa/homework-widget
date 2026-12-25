@@ -53,7 +53,17 @@ class ViewModelsTest {
         ), NOW, hk) as WidgetModel.Items
         assertEquals(4, m.pending)
         assertEquals(listOf("Tsoon", "Tunk", "Texam", "Tlate"), m.rows.map { it.title })
-        assertEquals(WidgetRow("Tsoon", "COMP3015", "4 小时", "red", "assignment", "not_submitted", "$SITE/mod/assign/view.php?id=1"), m.rows[0])
+        val first = m.rows[0]
+        assertEquals("Tsoon", first.title)
+        assertEquals("COMP3015", first.meta)
+        assertEquals("4 小时", first.remaining)
+        assertEquals("red", first.urgency)
+        assertEquals("assignment", first.kind)
+        assertEquals("not_submitted", first.status)
+        assertEquals("$SITE/mod/assign/view.php?id=1", first.url)
+        assertEquals("4", first.countdownNumber)
+        assertEquals("小时", first.countdownUnit)
+        assertEquals(5, first.countdownSegments)
         assertEquals("COMP3015 · 状态未知", m.rows[1].meta)
         assertEquals("amber", m.rows[1].urgency)
         assertEquals("COMP3015 · 考试", m.rows[2].meta)

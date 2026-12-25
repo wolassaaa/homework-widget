@@ -20,6 +20,13 @@ class Strings private constructor(private val lang: Lang) {
     fun daysHours(d: Long, h: Long) = t("$d 天 $h 时", "$d 天 $h 時", "$d d $h h")
     fun overdue(span: String) = t("已过期 $span", "已逾期 $span", "$span overdue")
     val noDate get() = t("未定", "未定", "No date")
+    val unitMin get() = t("分钟", "分鐘", "min")
+    val unitHour get() = t("小时", "小時", "h")
+    val unitDay get() = t("天", "天", "d")
+    fun unitDayPlusHours(h: Long) = t("天 ${h}时", "天 ${h}時", "d ${h}h")
+    fun overdueUnit(unit: String) = t("$unit · 已过期", "$unit · 已逾期", "$unit overdue")
+    fun dueClockToday(hm: String) = t("今天 $hm", "今天 $hm", "Today $hm")
+    fun dueClockTomorrow(hm: String) = t("明天 $hm", "明天 $hm", "Tomorrow $hm")
 
     // items
     fun kind(kind: String) = when (kind) {
@@ -130,12 +137,13 @@ class Strings private constructor(private val lang: Lang) {
         "Names or grade categories containing these words count as exams (purple). Separate with commas.",
     )
     val saveKeywords get() = t("保存关键词", "儲存關鍵字", "Save keywords")
-    val widgetHeading get() = t("放到桌面（5 种尺寸）", "放到桌面（5 種尺寸）", "Put it on your home screen (5 sizes)")
+    val widgetHeading get() = t("放到桌面（6 种尺寸）", "放到桌面（6 種尺寸）", "Put it on your home screen (6 sizes)")
     val widgetHelp get() = t(
         "点下面的按钮，系统会弹出放置窗口。如果没有弹出：双指在桌面上捏合 → 桌面卡片 → 底部“经典小工具” → 作业。",
         "點下面的按鈕，系統會彈出放置視窗。如果沒有彈出：雙指在桌面上捏合 → 桌面卡片 → 底部「經典小工具」→ 功課。",
         "Tap a button below and your phone offers to place it. If nothing appears: pinch the home screen → Home screen cards → Classic widgets at the bottom → Homework.",
     )
+    val addMiniWidget get() = t("放 2×1 迷你倒计时胶囊", "放 2×1 迷你倒數膠囊", "Add 2×1 mini countdown")
     val addStripWidget get() = t("放 4×1 紧凑单行横条", "放 4×1 精簡單行橫條", "Add 4×1 compact strip")
     val addListWidget get() = t("放 4×2 列表小组件", "放 4×2 列表小工具", "Add 4×2 list widget")
     val addLargeWidget get() = t("放 4×4 全览大卡片", "放 4×4 全覽大卡片", "Add 4×4 overview card")
