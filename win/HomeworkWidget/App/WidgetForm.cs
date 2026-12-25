@@ -138,7 +138,7 @@ namespace HomeworkWidget.App
         {
             base.OnShown(e);
             NativeMethods.RoundCorners(Handle);
-            _host.ApplyLogin(_host.Settings.OpenAtLogin);
+            if (_host.Settings.OpenAtLogin) _host.ApplyLogin(true);
             _refreshTimer.Start();
             _tickTimer.Start();
             await _host.Refresh();

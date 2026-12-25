@@ -33,7 +33,7 @@ namespace HomeworkWidget.App
     public class Settings
     {
         public List<string> Keywords { get; set; } = Classify.DefaultExamKeywords.ToList();
-        public bool OpenAtLogin { get; set; } = true;
+        public bool OpenAtLogin { get; set; } = false;
         public bool AlwaysOnTop { get; set; }
         public int? X { get; set; }
         public int? Y { get; set; }

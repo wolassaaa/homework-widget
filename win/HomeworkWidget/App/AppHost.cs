@@ -186,10 +186,18 @@ namespace HomeworkWidget.App
         public void ApplyLogin(bool enabled)
         {
             if (DemoMode) return;
-            using (var key = Registry.CurrentUser.CreateSubKey(RunKey))
+            try
             {
-                if (enabled) key.SetValue("HomeworkWidget", "\"" + System.Windows.Forms.Application.ExecutablePath + "\"");
-                else if (key.GetValue("HomeworkWidget") != null) key.DeleteValue("HomeworkWidget");
+                using (var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true) ?? Registry.CurrentUser.CreateSubKey(RunKey))
+                {
+                    if (key == null) return;
+                    if (enabled) key.SetValue("HomeworkWidget", "\"" + System.Windows.Forms.Application.ExecutablePath + "\"");
+                    else if (key.GetValue("HomeworkWidget") != null) key.DeleteValue("HomeworkWidget");
+                }
+            }
+            catch (Exception)
+            {
+                // Security software or restricted profiles may block HKCU\...\Run writes; never crash on startup.
             }
         }
 
