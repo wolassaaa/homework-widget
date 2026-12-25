@@ -388,6 +388,8 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { actions.addWidget("mini") }, modifier = Modifier.fillMaxWidth()) { Text(s.addMiniWidget) }
             OutlinedButton(onClick = { actions.addWidget("strip") }, modifier = Modifier.fillMaxWidth()) { Text(s.addStripWidget) }
+            OutlinedButton(onClick = { actions.addWidget("split") }, modifier = Modifier.fillMaxWidth()) { Text(s.addSplitWidget) }
+            OutlinedButton(onClick = { actions.addWidget("timeline") }, modifier = Modifier.fillMaxWidth()) { Text(s.addTimelineWidget) }
             OutlinedButton(onClick = { actions.addWidget("list") }, modifier = Modifier.fillMaxWidth()) { Text(s.addListWidget) }
             OutlinedButton(onClick = { actions.addWidget("large") }, modifier = Modifier.fillMaxWidth()) { Text(s.addLargeWidget) }
             OutlinedButton(onClick = { actions.addWidget("next") }, modifier = Modifier.fillMaxWidth()) { Text(s.addNextWidget) }

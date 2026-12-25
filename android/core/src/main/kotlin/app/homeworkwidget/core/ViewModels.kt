@@ -72,6 +72,9 @@ data class WidgetRow(
     val countdownUnit: String = "",
     val countdownSegments: Int = 1,
     val dueClock: String? = null,
+    val id: String = "",
+    val dateDay: String = "—",
+    val dateTime: String = "",
 )
 
 /** Everything a home-screen widget shows, decided without Android so it can be tested. */
@@ -121,6 +124,16 @@ fun widgetModel(
                 else -> zdt.format(DateTimeFormatter.ofPattern("M/d HH:mm"))
             }
         }
+        val (dateDay, dateTime) = i.dueAt?.let { due ->
+            val zdt = Instant.ofEpochSecond(due).atZone(zone)
+            val hm = zdt.format(DateTimeFormatter.ofPattern("HH:mm"))
+            val dayLabel = when (zdt.toLocalDate()) {
+                today -> s.labelToday
+                tomorrow -> s.labelTomorrow
+                else -> zdt.format(DateTimeFormatter.ofPattern("M/d"))
+            }
+            dayLabel to hm
+        } ?: ("TBD" to "")
         WidgetRow(
             title = i.title, meta = parts.joinToString(" · "),
             remaining = i.dueAt?.let { Present.formatRemaining(it, now, s) } ?: s.noDate,
@@ -128,7 +141,8 @@ fun widgetModel(
             weightLabel = weight, course = i.course,
             countdownNumber = num, countdownUnit = unit,
             countdownSegments = Present.countdownSegments(i.dueAt, now),
-            dueClock = clock,
+            dueClock = clock, id = i.id,
+            dateDay = dateDay, dateTime = dateTime,
         )
     }
     return WidgetModel.Items(pending.size, rows, staleLabel(snapshot.fetchedAt, now, zone, s))

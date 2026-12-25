@@ -27,6 +27,8 @@ class Strings private constructor(private val lang: Lang) {
     fun overdueUnit(unit: String) = t("$unit · 已过期", "$unit · 已逾期", "$unit overdue")
     fun dueClockToday(hm: String) = t("今天 $hm", "今天 $hm", "Today $hm")
     fun dueClockTomorrow(hm: String) = t("明天 $hm", "明天 $hm", "Tomorrow $hm")
+    val labelToday get() = t("今天", "今天", "Today")
+    val labelTomorrow get() = t("明天", "明天", "Tmrw")
 
     // items
     fun kind(kind: String) = when (kind) {
@@ -137,7 +139,7 @@ class Strings private constructor(private val lang: Lang) {
         "Names or grade categories containing these words count as exams (purple). Separate with commas.",
     )
     val saveKeywords get() = t("保存关键词", "儲存關鍵字", "Save keywords")
-    val widgetHeading get() = t("放到桌面（6 种尺寸）", "放到桌面（6 種尺寸）", "Put it on your home screen (6 sizes)")
+    val widgetHeading get() = t("放到桌面（8 种 Material 风格）", "放到桌面（8 種 Material 風格）", "Home screen widgets (8 Material styles)")
     val widgetHelp get() = t(
         "点下面的按钮，系统会弹出放置窗口。如果没有弹出：双指在桌面上捏合 → 桌面卡片 → 底部“经典小工具” → 作业。",
         "點下面的按鈕，系統會彈出放置視窗。如果沒有彈出：雙指在桌面上捏合 → 桌面卡片 → 底部「經典小工具」→ 功課。",
@@ -145,6 +147,8 @@ class Strings private constructor(private val lang: Lang) {
     )
     val addMiniWidget get() = t("放 2×1 迷你倒计时胶囊", "放 2×1 迷你倒數膠囊", "Add 2×1 mini countdown")
     val addStripWidget get() = t("放 4×1 紧凑单行横条", "放 4×1 精簡單行橫條", "Add 4×1 compact strip")
+    val addSplitWidget get() = t("放 4×2 倒计时双卡并排", "放 4×2 倒數雙卡並排", "Add 4×2 dual countdown")
+    val addTimelineWidget get() = t("放 4×2 日程时间轴卡片", "放 4×2 日程時間軸卡片", "Add 4×2 schedule timeline")
     val addListWidget get() = t("放 4×2 列表小组件", "放 4×2 列表小工具", "Add 4×2 list widget")
     val addLargeWidget get() = t("放 4×4 全览大卡片", "放 4×4 全覽大卡片", "Add 4×4 overview card")
     val addNextWidget get() = t("放 2×2 最近截止小组件", "放 2×2 最近截止小工具", "Add 2×2 due-next widget")
@@ -223,6 +227,7 @@ class Strings private constructor(private val lang: Lang) {
     fun moreLeft(n: Int) = t("还有 $n 项没交", "還有 $n 項未交", "$n more to hand in")
     val onlyThisOne get() = t("只剩这一项", "只剩這一項", "Only this one left")
     val examsHeading get() = t("近期考试", "近期考試", "Next exam")
+    val timelineHeading get() = t("截止日程", "截止日程", "Deadlines")
     val noExams get() = t("近期无考试", "近期無考試", "No upcoming exams")
     fun moreExams(n: Int) = t("还有 $n 场考试", "還有 $n 場考試", "$n more exams")
     fun summaryBreakdown(exams: Int, others: Int) = when {

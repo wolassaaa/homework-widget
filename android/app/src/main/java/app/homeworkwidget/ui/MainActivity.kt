@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -46,7 +47,9 @@ import app.homeworkwidget.widget.HomeworkWidgets
 import app.homeworkwidget.widget.LargeListWidgetReceiver
 import app.homeworkwidget.widget.MiniCountdownWidgetReceiver
 import app.homeworkwidget.widget.NextDueWidgetReceiver
+import app.homeworkwidget.widget.SplitCountdownWidgetReceiver
 import app.homeworkwidget.widget.StripWidgetReceiver
+import app.homeworkwidget.widget.WeekTimelineWidgetReceiver
 import app.homeworkwidget.widget.WidgetPinnedReceiver
 import kotlinx.coroutines.launch
 
@@ -95,6 +98,7 @@ class MainActivity : ComponentActivity() {
         RefreshWorker.schedule(this)
         reload()
         screen = if (!ui.hasToken || intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_SETTINGS) SCREEN_SETTINGS else SCREEN_LIST
+        handleWidgetItemIntent(intent)
         handleCallback(intent)
         if (ui.hasToken) refresh()
         setContent {
@@ -110,8 +114,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getStringExtra(EXTRA_SCREEN) == SCREEN_SETTINGS) screen = SCREEN_SETTINGS
+        if (intent.getStringExtra(EXTRA_SCREEN) == SCREEN_SETTINGS) {
+            screen = SCREEN_SETTINGS
+        } else {
+            handleWidgetItemIntent(intent)
+        }
         handleCallback(intent)
+    }
+
+    private fun handleWidgetItemIntent(intent: Intent?) {
+        val itemId = intent?.getStringExtra(EXTRA_ITEM_ID)?.takeIf { it.isNotBlank() } ?: return
+        if (!ui.hasToken) return
+        screen = SCREEN_LIST
+        val resolved = app.homeworkwidget.core.Present.applySettings(ui.snapshot?.items.orEmpty(), ui.settings)
+        val matched = resolved.firstOrNull { it.id == itemId }
+        if (matched != null) ui = ui.copy(selectedItem = matched)
     }
 
     override fun onResume() {
@@ -217,6 +234,8 @@ class MainActivity : ComponentActivity() {
                 "large" -> LargeListWidgetReceiver::class.java to 4
                 "exams" -> ExamsWidgetReceiver::class.java to 5
                 "mini" -> MiniCountdownWidgetReceiver::class.java to 6
+                "split" -> SplitCountdownWidgetReceiver::class.java to 7
+                "timeline" -> WeekTimelineWidgetReceiver::class.java to 8
                 else -> HomeworkWidgetReceiver::class.java to 1
             }
             val callback = PendingIntent.getBroadcast(
@@ -317,15 +336,22 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_SCREEN = "screen"
+        const val EXTRA_ITEM_ID = "item_id"
         const val SCREEN_LIST = "list"
         const val SCREEN_SETTINGS = "settings"
 
         private val lightScheme = lightColorScheme(
-            primary = Palette.Red, onPrimary = Palette.CardLight, background = Palette.BgLight, surface = Palette.CardLight,
+            primary = Palette.Primary, onPrimary = Color.White,
+            primaryContainer = Color(0xFFD3E3FD), onPrimaryContainer = Color(0xFF041E49),
+            background = Palette.BgLight, surface = Palette.CardLight,
+            surfaceVariant = Palette.TileLight,
             onBackground = Palette.TextLight, onSurface = Palette.TextLight, onSurfaceVariant = Palette.MutedLight,
         )
         private val darkScheme = darkColorScheme(
-            primary = Palette.RedOnDark, onPrimary = Palette.BgDark, background = Palette.BgDark, surface = Palette.CardDark,
+            primary = Palette.PrimaryOnDark, onPrimary = Color(0xFF062E6F),
+            primaryContainer = Color(0xFF1D2C44), onPrimaryContainer = Color(0xFFD3E3FD),
+            background = Palette.BgDark, surface = Palette.CardDark,
+            surfaceVariant = Palette.TileDark,
             onBackground = Palette.TextDark, onSurface = Palette.TextDark, onSurfaceVariant = Palette.MutedDark,
         )
     }

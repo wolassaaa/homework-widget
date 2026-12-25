@@ -13,6 +13,10 @@
     <string name="widget_exams_desc">紫色专属卡片，只盯最近的考试与占比</string>
     <string name="widget_mini_name">作业：迷你倒计时 (2×1)</string>
     <string name="widget_mini_desc">超小巧倒计时胶囊，随紧迫度变色</string>
+    <string name="widget_split_name">作业：倒计时双卡 (4×2)</string>
+    <string name="widget_split_desc">左右并排卡片，同时盯最急作业和最近考试</string>
+    <string name="widget_timeline_name">作业：日程时间轴 (4×2)</string>
+    <string name="widget_timeline_desc">日历方块样式，按截止日期依次排列</string>
     <string name="preview_list_count">3</string>
     <string name="preview_list_header">项没交</string>
     <string name="preview_item_1">数据库作业 3</string>
