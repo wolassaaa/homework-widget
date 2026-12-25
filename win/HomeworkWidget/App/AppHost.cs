@@ -191,7 +191,7 @@ namespace HomeworkWidget.App
                 using (var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true) ?? Registry.CurrentUser.CreateSubKey(RunKey))
                 {
                     if (key == null) return;
-                    if (enabled) key.SetValue("HomeworkWidget", "\"" + System.Windows.Forms.Application.ExecutablePath + "\"");
+                    if (enabled) key.SetValue("HomeworkWidget", "\"" + System.Windows.Forms.Application.ExecutablePath + "\" --silent");
                     else if (key.GetValue("HomeworkWidget") != null) key.DeleteValue("HomeworkWidget");
                 }
             }

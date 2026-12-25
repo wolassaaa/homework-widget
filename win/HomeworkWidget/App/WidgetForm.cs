@@ -129,9 +129,12 @@ namespace HomeworkWidget.App
                 {
                     BeginInvoke(new Action(() =>
                     {
-                        Show();
-                        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-                        Activate();
+                        if (!Visible)
+                        {
+                            Show();
+                            if (EffectivePinMode(_host.Settings) == "desktop") NativeMethods.SendToDesktopBottom(Handle);
+                        }
+                        OpenDashboard(_view == "courses" ? "tasks" : _view);
                     }));
                 }
             }, null, -1, false);
@@ -156,6 +159,12 @@ namespace HomeworkWidget.App
             if (_host.Settings.OpenAtLogin) _host.ApplyLogin(true);
             _refreshTimer.Start();
             _tickTimer.Start();
+            // Open the wide Dashboard on normal user launch so the app is immediately visible in the taskbar & center screen.
+            var silent = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--silent", StringComparison.OrdinalIgnoreCase));
+            if (!silent)
+            {
+                OpenDashboard(_host.Current.State == "no_token" ? "settings" : "tasks");
+            }
             await _host.Refresh();
             NativeMethods.TrimMemory();
         }
@@ -967,8 +976,11 @@ namespace HomeworkWidget.App
             {
                 _dashboard.SwitchTab(tab);
                 if (_dashboard.WindowState == FormWindowState.Minimized) _dashboard.WindowState = FormWindowState.Normal;
-                _dashboard.Activate();
             }
+            // Briefly pulse TopMost so Windows reliably brings the dashboard in front of existing windows on launch.
+            _dashboard.TopMost = true;
+            _dashboard.Activate();
+            _dashboard.TopMost = false;
         }
 
         private void ToggleVisible()
