@@ -46,6 +46,7 @@ namespace HomeworkWidget.App
         public string Language { get; set; } = "system";
         public string GpaScale { get; set; } = GpaAnalytics.ScaleHkbu85;
         public bool ShowGrades { get; set; } = true;
+        public bool HideLateSubmissions { get; set; } = true;
         public List<string> HiddenGradeCourses { get; set; } = new List<string>();
         public bool AutoSyncFiles { get; set; } = true;
         public string SyncFolder { get; set; } = FileSyncService.DefaultSyncFolder();
@@ -58,12 +59,13 @@ namespace HomeworkWidget.App
         private readonly IProtector _protector;
         private readonly object _ioLock = new object();
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+        private Settings _cachedSettings;
 
         public Store(string dir, IProtector protector)
         {
             _dir = dir;
             _protector = protector;
-            Directory.CreateDirectory(dir);
+            try { Directory.CreateDirectory(dir); } catch (Exception) { }
         }
 
         private string FilePath(string name) => Path.Combine(_dir, name);
@@ -81,17 +83,20 @@ namespace HomeworkWidget.App
         {
             lock (_ioLock)
             {
+                var target = FilePath(name);
+                var data = _json.Serialize(value);
                 var tmp = FilePath(name + "." + Guid.NewGuid().ToString("N") + ".tmp");
                 try
                 {
-                    File.WriteAllText(tmp, _json.Serialize(value), Encoding.UTF8);
-                    if (File.Exists(FilePath(name))) File.Replace(tmp, FilePath(name), null);
-                    else File.Move(tmp, FilePath(name));
+                    Directory.CreateDirectory(_dir);
+                    File.WriteAllText(tmp, data, Encoding.UTF8);
+                    if (File.Exists(target)) File.Replace(tmp, target, null);
+                    else File.Move(tmp, target);
                 }
                 catch
                 {
                     try { if (File.Exists(tmp)) File.Delete(tmp); } catch (Exception) { }
-                    throw;
+                    try { File.WriteAllText(target, data, Encoding.UTF8); } catch (Exception) { }
                 }
             }
         }
@@ -99,7 +104,14 @@ namespace HomeworkWidget.App
         public void SetToken(string token)
         {
             lock (_ioLock)
-                File.WriteAllBytes(FilePath("token.bin"), _protector.Protect(Encoding.UTF8.GetBytes((token ?? "").Trim())));
+            {
+                try
+                {
+                    Directory.CreateDirectory(_dir);
+                    File.WriteAllBytes(FilePath("token.bin"), _protector.Protect(Encoding.UTF8.GetBytes((token ?? "").Trim())));
+                }
+                catch (Exception) { }
+            }
         }
 
         public string GetToken()
@@ -131,11 +143,15 @@ namespace HomeworkWidget.App
 
         public TokenLogEntry TokenLog() => Read<TokenLogEntry>("token-log.json") ?? new TokenLogEntry();
 
-        public Settings GetSettings() => Read<Settings>("settings.json") ?? new Settings();
+        public Settings GetSettings() => _cachedSettings ?? (_cachedSettings = Read<Settings>("settings.json") ?? new Settings());
 
         public void SaveSettings(Settings settings)
         {
-            lock (_ioLock) Write("settings.json", settings);
+            lock (_ioLock)
+            {
+                _cachedSettings = settings;
+                Write("settings.json", settings);
+            }
         }
     }
 }

@@ -39,7 +39,19 @@ namespace HomeworkWidget.Core
             return diff < 3 * Day && hours > 0 ? t.DaysHours(days, hours) : t.Days(days);
         }
 
-        public static bool IsPending(Item item) => item.Status != "submitted";
+        public static bool IsPending(Item item) => item.Status != "submitted" && item.Status != "hidden";
+
+        public static bool IsLateSubmission(Item item)
+        {
+            var title = (item?.Title ?? "").ToLowerInvariant();
+            return title.Contains("late submission") || title.Contains("迟交") || title.Contains("遲交");
+        }
+
+        public static List<Item> FilterVisible(IEnumerable<Item> items, bool hideLate)
+        {
+            var src = items ?? Enumerable.Empty<Item>();
+            return hideLate ? src.Where(i => !IsLateSubmission(i)).ToList() : src.ToList();
+        }
 
         public static string Urgency(Item item, long now)
         {

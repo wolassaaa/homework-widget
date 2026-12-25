@@ -42,6 +42,13 @@ namespace HomeworkWidget.App
             try { DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int)); } catch (Exception) { }
         }
 
+        public static void ApplyDarkTitleBar(IntPtr hwnd, bool dark)
+        {
+            var val = dark ? 1 : 0;
+            try { DwmSetWindowAttribute(hwnd, 20, ref val, sizeof(int)); } catch (Exception) { }
+            try { DwmSetWindowAttribute(hwnd, 19, ref val, sizeof(int)); } catch (Exception) { }
+        }
+
         public static void SendToDesktopBottom(IntPtr hwnd)
         {
             try { SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } catch (Exception) { }

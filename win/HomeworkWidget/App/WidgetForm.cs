@@ -486,7 +486,7 @@ namespace HomeworkWidget.App
             return null;
         }
 
-        private List<Item> Items => _host.Current.Snapshot?.Items ?? new List<Item>();
+        private List<Item> Items => Present.FilterVisible(_host.Current.Snapshot?.Items, _host.Settings.HideLateSubmissions);
 
         private const TextFormatFlags Line = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter;
 
