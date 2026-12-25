@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
         screen = when {
             !ui.hasToken -> SCREEN_SETTINGS
             intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_SETTINGS -> SCREEN_SETTINGS
-            intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_ANALYTICS -> SCREEN_ANALYTICS
+            intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_ANALYTICS -> if (ui.settings.showGrades) SCREEN_ANALYTICS else SCREEN_SETTINGS
             else -> SCREEN_LIST
         }
         handleWidgetItemIntent(intent)
@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         when (intent.getStringExtra(EXTRA_SCREEN)) {
             SCREEN_SETTINGS -> screen = SCREEN_SETTINGS
-            SCREEN_ANALYTICS -> screen = if (ui.hasToken) SCREEN_ANALYTICS else SCREEN_SETTINGS
+            SCREEN_ANALYTICS -> screen = if (ui.hasToken && ui.settings.showGrades) SCREEN_ANALYTICS else SCREEN_SETTINGS
             else -> handleWidgetItemIntent(intent)
         }
         handleCallback(intent)
@@ -271,6 +271,25 @@ class MainActivity : ComponentActivity() {
         override fun setGpaScale(scale: String) {
             val store = AppGraph.store(this@MainActivity)
             store.saveSettings(store.getSettings().copy(gpaScale = scale))
+            reload(null)
+            lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
+        }
+
+        override fun setShowGrades(on: Boolean) {
+            val store = AppGraph.store(this@MainActivity)
+            store.saveSettings(store.getSettings().copy(showGrades = on))
+            if (!on && screen == SCREEN_ANALYTICS) screen = SCREEN_LIST
+            reload(null)
+            lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
+        }
+
+        override fun toggleHideGradeCourse(course: String) {
+            val store = AppGraph.store(this@MainActivity)
+            val current = store.getSettings()
+            val updated = current.hiddenGradeCourses.toMutableList().apply {
+                if (contains(course)) remove(course) else add(course)
+            }
+            store.saveSettings(current.copy(hiddenGradeCourses = updated))
             reload(null)
             lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
         }

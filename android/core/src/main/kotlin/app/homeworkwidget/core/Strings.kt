@@ -247,6 +247,16 @@ class Strings private constructor(private val lang: Lang) {
     fun workloadPeak(date: String, count: Int) = t("高峰日：$date（$count 项）", "高峰日：$date（$count 項）", "Peak: $date ($count due)")
     val workloadCalm get() = t("未来 14 天暂无截止项", "未來 14 天暫無截止項", "No deadlines in next 14 days")
     val gradeWidgetSubtitle get() = t("走势与预估 GPA", "走勢與預估 GPA", "Trend & Est. GPA")
+    val gradesPrivacyHeading get() = t("成绩与 GPA 显示", "成績與 GPA 顯示", "Grades & GPA visibility")
+    val showGradesLabel get() = t("显示成绩折线与预估 GPA", "顯示成績折線與預估 GPA", "Show grade trends & GPA")
+    val showGradesHelp get() = t(
+        "关闭后，主界面会隐藏“成绩”入口，桌面 GPA 小组件也会隐藏具体分数与折线（防旁人看到）。",
+        "關閉後，主畫面會隱藏「成績」入口，桌面 GPA 小工具也會隱藏具體分數與折線（防旁人看到）。",
+        "When off, the Grades tab is hidden and the GPA widget masks your scores and chart.",
+    )
+    val gradesHiddenWidget get() = t("成绩与 GPA 已隐藏 · 点此在设置中开启", "成績與 GPA 已隱藏 · 點此在設定中開啟", "Grades hidden · Tap to enable in Settings")
+    val hideCourseAction get() = t("隐藏", "隱藏", "Hide")
+    val hiddenCoursesHeading get() = t("已隐藏课程（不计入 GPA，点击恢复）", "已隱藏課程（不計入 GPA，點擊恢復）", "Hidden courses (excluded from GPA, tap to restore)")
     val noExams get() = t("近期无考试", "近期無考試", "No upcoming exams")
     fun moreExams(n: Int) = t("还有 $n 场考试", "還有 $n 場考試", "$n more exams")
     fun summaryBreakdown(exams: Int, others: Int) = when {

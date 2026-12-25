@@ -19,6 +19,8 @@ interface ScreenActions {
     fun addWidget(kind: String)
     fun setLanguage(language: String) = Unit
     fun setGpaScale(scale: String) = Unit
+    fun setShowGrades(on: Boolean) = Unit
+    fun toggleHideGradeCourse(course: String) = Unit
     fun openWidgetGuide()
     fun dismissWidgetGuide()
     fun setSearch(query: String)

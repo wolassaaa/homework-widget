@@ -30,6 +30,10 @@ data class Settings(
     val language: String = "system",
     /** GPA grading scale: "hkbu_85" (A >= 85) | "hkbu_90" (A >= 90). */
     val gpaScale: String = "hkbu_85",
+    /** Whether to show the Grades & GPA tab and real scores on the grade widget. */
+    val showGrades: Boolean = true,
+    /** Course shortnames excluded from GPA estimation and grade trend chart. */
+    val hiddenGradeCourses: List<String> = emptyList(),
 )
 
 /** What the last refresh found: "no_token" | "ok" | "token_invalid" | "stale". Widgets read this, not the network. */

@@ -104,7 +104,7 @@ fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
             title = s.appName,
             action = s.settings,
             onAction = actions::openSettings,
-            secondaryAction = if (ui.hasToken) s.gradesShort else null,
+            secondaryAction = if (ui.hasToken && ui.settings.showGrades) s.gradesShort else null,
             onSecondaryAction = actions::openAnalytics,
         )
         val fetched = ui.snapshot?.fetchedAt?.let {
@@ -423,6 +423,14 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
             }
             Spacer(Modifier.height(4.dp))
             Text(s.hideLateHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Section(s.gradesPrivacyHeading) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(s.showGradesLabel, Modifier.weight(1f), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                Switch(ui.settings.showGrades, actions::setShowGrades)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(s.showGradesHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Section(s.keywordsHeading) {
             Text(s.keywordsHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

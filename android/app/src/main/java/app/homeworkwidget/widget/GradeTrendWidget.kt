@@ -97,8 +97,29 @@ internal fun GradeTrendWidgetContent(context: Context, s: Strings) {
     val snapshot = store.loadSnapshot()
     val settings = store.getSettings()
     val scale = GpaScale.fromCode(settings.gpaScale)
-    val summary = GpaAnalytics.summarize(snapshot?.grades.orEmpty(), scale)
+    val hiddenSet = settings.hiddenGradeCourses.toSet()
+    val visibleGrades = snapshot?.grades.orEmpty().filterNot { it.course in hiddenSet }
+    val summary = GpaAnalytics.summarize(visibleGrades, scale)
     val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    if (!settings.showGrades) {
+        Box(
+            GlanceModifier
+                .fillMaxSize()
+                .background(gtBg)
+                .cornerRadius(24.dp)
+                .padding(16.dp)
+                .clickable(openAnalytics(context)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                s.gradesHiddenWidget,
+                style = TextStyle(color = gtMuted, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                maxLines = 2,
+            )
+        }
+        return
+    }
 
     Column(
         GlanceModifier

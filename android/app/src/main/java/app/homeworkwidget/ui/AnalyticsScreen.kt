@@ -62,7 +62,11 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
     var simulateOn by remember { mutableStateOf(false) }
     var simulatedScore by remember { mutableFloatStateOf(85f) }
 
-    val grades = ui.snapshot?.grades.orEmpty()
+    val allGrades = ui.snapshot?.grades.orEmpty()
+    val hiddenSet = ui.settings.hiddenGradeCourses.toSet()
+    val grades = remember(allGrades, hiddenSet) {
+        allGrades.filterNot { it.course in hiddenSet }
+    }
     val summary = remember(grades, scale, simulateOn, simulatedScore) {
         GpaAnalytics.summarize(
             grades = grades,
@@ -95,6 +99,7 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
+                TextButton(onClick = { actions.setShowGrades(false) }) { Text(s.hideCourseAction, fontSize = 14.sp) }
                 TextButton(onClick = actions::openList) { Text(s.appName, fontSize = 15.sp) }
                 TextButton(onClick = actions::openSettings) { Text(s.settings, fontSize = 15.sp) }
             }
@@ -245,11 +250,27 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
             }
 
             // 4. Course Breakdown Card
-            if (summary.courses.isNotEmpty()) {
+            if (summary.courses.isNotEmpty() || ui.settings.hiddenGradeCourses.isNotEmpty()) {
                 AnalyticsCard(title = s.courseGpaHeading) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         for (course in summary.courses) {
-                            CourseGpaRow(course, s, dark)
+                            CourseGpaRow(course, s, dark, onHide = { actions.toggleHideGradeCourse(course.course) })
+                        }
+                        if (ui.settings.hiddenGradeCourses.isNotEmpty()) {
+                            Text(
+                                s.hiddenCoursesHeading,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (hiddenCourse in ui.settings.hiddenGradeCourses) {
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = { actions.toggleHideGradeCourse(hiddenCourse) },
+                                        label = { Text(hiddenCourse) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -295,7 +316,7 @@ private fun AnalyticsCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CourseGpaRow(course: CourseGpaEstimate, s: Strings, dark: Boolean) {
+private fun CourseGpaRow(course: CourseGpaEstimate, s: Strings, dark: Boolean, onHide: () -> Unit) {
     val tileBg = if (dark) Palette.TileDark else Palette.TileLight
     val pillColors = when {
         course.letter == "—" -> if (dark) Color(0xFF2B303A) to Palette.MutedDark else Color(0xFFE8ECF2) to Palette.MutedLight
@@ -342,6 +363,9 @@ private fun CourseGpaRow(course: CourseGpaEstimate, s: Strings, dark: Boolean) {
                     fontWeight = FontWeight.Bold,
                     color = pillColors.second,
                 )
+            }
+            TextButton(onClick = onHide) {
+                Text(s.hideCourseAction, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(8.dp))
