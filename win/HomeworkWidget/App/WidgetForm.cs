@@ -31,12 +31,15 @@ namespace HomeworkWidget.App
         private readonly List<KeyValuePair<Rectangle, Action>> _actionHits = new List<KeyValuePair<Rectangle, Action>>();
         private readonly List<KeyValuePair<Rectangle, string>> _tabHits = new List<KeyValuePair<Rectangle, string>>();
         private Rectangle _titleRect, _bannerRect, _contentRect, _navRect;
-        private readonly Rectangle[] _icons = new Rectangle[4];
+        private readonly Rectangle[] _icons = new Rectangle[5];
+        private DashboardForm _dashboard;
 
         private const string UiFont = "Microsoft YaHei UI";
         private readonly Font _fTitle, _fName, _fMeta, _fTime, _fSmall, _fIcon, _fHero;
         private readonly NotifyIcon _tray;
         private readonly ToolStripMenuItem _pinItem;
+        private readonly ToolStripMenuItem _desktopPinItem;
+        private readonly ToolStripMenuItem _lockPosItem;
         private readonly Timer _refreshTimer = new Timer { Interval = 15 * 60 * 1000 };
         private readonly Timer _tickTimer = new Timer { Interval = 60 * 1000 };
         private readonly IntPtr _iconHandle;
@@ -98,17 +101,28 @@ namespace HomeworkWidget.App
             BuildSettings();
             BuildFilesPanel();
             using (var bmp = TrayBitmap()) _iconHandle = bmp.GetHicon();
-            _pinItem = new ToolStripMenuItem(Tx.Pin, null, (o, e) => TogglePin()) { Checked = st.AlwaysOnTop };
+            var mode = EffectivePinMode(st);
+            _desktopPinItem = new ToolStripMenuItem("挂件贴在桌面底层（不挡窗口）", null, (o, e) => SetPinMode(EffectivePinMode(_host.Settings) == "desktop" ? "normal" : "desktop")) { Checked = mode == "desktop" };
+            _pinItem = new ToolStripMenuItem(Tx.Pin, null, (o, e) => SetPinMode(EffectivePinMode(_host.Settings) == "topmost" ? "desktop" : "topmost")) { Checked = mode == "topmost" };
+            _lockPosItem = new ToolStripMenuItem("锁定挂件位置（防误拖）", null, (o, e) => ToggleLockPosition()) { Checked = st.LockPosition };
             var menu = new ContextMenuStrip();
+            menu.Items.Add("打开控制与分析大窗", null, (o, e) => OpenDashboard("tasks"));
             menu.Items.Add(Tx.ShowHide, null, (o, e) => ToggleVisible());
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_desktopPinItem);
             menu.Items.Add(_pinItem);
+            menu.Items.Add(_lockPosItem);
+            menu.Items.Add("挂件归位右上角", null, (o, e) => SnapToCorner("top-right"));
+            menu.Items.Add("挂件归位右下角", null, (o, e) => SnapToCorner("bottom-right"));
+            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Tx.Refresh, null, async (o, e) => await _host.Refresh());
             menu.Items.Add("立即同步课件", null, async (o, e) => await _host.SyncFilesNow());
             menu.Items.Add("打开课件文件夹", null, (o, e) => _host.OpenSyncFolder());
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(Tx.Quit, null, (o, e) => { _exiting = true; Close(); });
+            menu.Items.Add(Tx.Quit, null, (o, e) => { _exiting = true; _dashboard?.Close(); Close(); });
             _tray = new NotifyIcon { Icon = Icon.FromHandle(_iconHandle), Text = Tx.AppName, ContextMenuStrip = menu, Visible = true };
             _tray.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
+            _tray.MouseDoubleClick += (o, e) => { if (e.Button == MouseButtons.Left) OpenDashboard("tasks"); };
             _showWait = System.Threading.ThreadPool.RegisterWaitForSingleObject(_showEvent, (s, t) =>
             {
                 if (IsHandleCreated && !IsDisposed)
@@ -138,10 +152,12 @@ namespace HomeworkWidget.App
         {
             base.OnShown(e);
             NativeMethods.RoundCorners(Handle);
+            ApplyPinMode();
             if (_host.Settings.OpenAtLogin) _host.ApplyLogin(true);
             _refreshTimer.Start();
             _tickTimer.Start();
             await _host.Refresh();
+            NativeMethods.TrimMemory();
         }
 
         private void OnStateChanged()
@@ -524,12 +540,15 @@ namespace HomeworkWidget.App
             TextRenderer.DrawText(g, title, _fTitle, _titleRect, _t.Text, Line);
 
             var snap = _host.Current.Snapshot;
-            var glyphs = new[] { "\uE72C", "\uE718", "\uE713", "\uE711" };
-            for (var i = 0; i < 4; i++)
+            // Icons: [0]=Expand Dashboard, [1]=Refresh, [2]=Lock Position, [3]=Pin Mode, [4]=Hide to Tray
+            var glyphs = new[] { "\uE740", "\uE72C", _host.Settings.LockPosition ? "\uE72E" : "\uE785", "\uE718", "\uE711" };
+            var pinMode = EffectivePinMode(_host.Settings);
+            for (var i = 0; i < 5; i++)
             {
-                _icons[i] = new Rectangle(ClientSize.Width - P(8) - (4 - i) * P(28), hh / 2 - P(14), P(28), P(28));
-                var on = i == 1 && TopMost;
-                TextRenderer.DrawText(g, glyphs[i], _fIcon, _icons[i], on ? _t.Primary : _t.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                _icons[i] = new Rectangle(ClientSize.Width - P(6) - (5 - i) * P(26), hh / 2 - P(14), P(26), P(28));
+                var highlight = (i == 2 && _host.Settings.LockPosition) || (i == 3 && pinMode == "topmost") || (i == 0);
+                var clr = i == 0 ? _t.Primary : highlight ? _t.Primary : _t.Text;
+                TextRenderer.DrawText(g, glyphs[i], _fIcon, _icons[i], clr, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             }
             if (_host.IsRefreshing || snap != null)
             {
@@ -890,24 +909,83 @@ namespace HomeworkWidget.App
 
         // ---------- input ----------
 
-        private void ToggleVisible()
-        {
-            if (Visible) Hide();
-            else { Show(); Activate(); }
-        }
+        private static string EffectivePinMode(Settings st) =>
+            string.IsNullOrEmpty(st.PinMode) ? (st.AlwaysOnTop ? "topmost" : "desktop") : st.PinMode;
 
-        private void TogglePin()
+        private void ApplyPinMode()
         {
             var st = _host.Settings;
-            st.AlwaysOnTop = !st.AlwaysOnTop;
-            TopMost = st.AlwaysOnTop;
-            _pinItem.Checked = st.AlwaysOnTop;
+            var mode = EffectivePinMode(st);
+            TopMost = mode == "topmost";
+            _pinItem.Checked = mode == "topmost";
+            _desktopPinItem.Checked = mode == "desktop";
+            _lockPosItem.Checked = st.LockPosition;
+            if (mode == "desktop" && IsHandleCreated)
+                NativeMethods.SendToDesktopBottom(Handle);
+            Invalidate();
+        }
+
+        private void SetPinMode(string mode)
+        {
+            var st = _host.Settings;
+            st.PinMode = mode;
+            st.AlwaysOnTop = mode == "topmost";
             _host.SaveSettings(st, false);
+            ApplyPinMode();
+        }
+
+        private void ToggleLockPosition()
+        {
+            var st = _host.Settings;
+            st.LockPosition = !st.LockPosition;
+            _host.SaveSettings(st, false);
+            ApplyPinMode();
+        }
+
+        private void SnapToCorner(string corner)
+        {
+            var area = Screen.PrimaryScreen.WorkingArea;
+            var margin = P(16);
+            Location = corner == "top-right"
+                ? new Point(area.Right - Width - margin, area.Top + margin)
+                : new Point(area.Right - Width - margin, area.Bottom - Height - margin);
+            var st = _host.Settings;
+            st.X = Left; st.Y = Top; st.Width = Width; st.Height = Height;
+            _host.SaveSettings(st, false);
+            if (EffectivePinMode(st) == "desktop") NativeMethods.SendToDesktopBottom(Handle);
+        }
+
+        private void OpenDashboard(string tab)
+        {
+            if (_dashboard == null || _dashboard.IsDisposed)
+            {
+                _dashboard = new DashboardForm(_host, tab, SnapToCorner, ToggleVisible, ApplyPinMode);
+                _dashboard.FormClosed += (o, e) => { _dashboard = null; NativeMethods.TrimMemory(); };
+                _dashboard.Show();
+            }
+            else
+            {
+                _dashboard.SwitchTab(tab);
+                if (_dashboard.WindowState == FormWindowState.Minimized) _dashboard.WindowState = FormWindowState.Normal;
+                _dashboard.Activate();
+            }
+        }
+
+        private void ToggleVisible()
+        {
+            if (Visible) { Hide(); NativeMethods.TrimMemory(); }
+            else
+            {
+                Show();
+                if (EffectivePinMode(_host.Settings) == "desktop") NativeMethods.SendToDesktopBottom(Handle);
+                else Activate();
+            }
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+            if (_host.Settings.LockPosition) return;
             var inHeader = e.Y < HeaderHeight;
             if (e.Button == MouseButtons.Left && inHeader && !_titleRect.Contains(e.Location) && !_icons.Any(r => r.Contains(e.Location)))
             {
@@ -936,10 +1014,16 @@ namespace HomeworkWidget.App
                 }
             }
 
-            if (_icons[0].Contains(e.Location)) { await _host.Refresh(); return; }
-            if (_icons[1].Contains(e.Location)) { TogglePin(); Invalidate(); return; }
-            if (_icons[2].Contains(e.Location)) { _view = _view == "settings" && _host.Current.State != "no_token" ? "tasks" : "settings"; UpdateSettingsText(); LayoutPanels(); Invalidate(); return; }
-            if (_icons[3].Contains(e.Location)) { Hide(); return; }
+            if (_icons[0].Contains(e.Location)) { OpenDashboard(_view == "courses" ? "tasks" : _view); return; }
+            if (_icons[1].Contains(e.Location)) { await _host.Refresh(); return; }
+            if (_icons[2].Contains(e.Location)) { ToggleLockPosition(); return; }
+            if (_icons[3].Contains(e.Location))
+            {
+                var cur = EffectivePinMode(_host.Settings);
+                SetPinMode(cur == "desktop" ? "topmost" : "desktop");
+                return;
+            }
+            if (_icons[4].Contains(e.Location)) { Hide(); NativeMethods.TrimMemory(); return; }
             if (_titleRect.Contains(e.Location) && (_view == "tasks" || _view == "courses")) { _view = _view == "tasks" ? "courses" : "tasks"; _scroll = 0; Invalidate(); return; }
             if (_bannerRect.Contains(e.Location) && _host.Current.State == "token_invalid") { _view = "settings"; LayoutPanels(); Invalidate(); return; }
 
@@ -1019,8 +1103,16 @@ namespace HomeworkWidget.App
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == NativeMethods.WM_WINDOWPOSCHANGING && EffectivePinMode(_host.Settings) == "desktop")
+            {
+                var wp = (NativeMethods.WINDOWPOS)System.Runtime.InteropServices.Marshal.PtrToStructure(m.LParam, typeof(NativeMethods.WINDOWPOS));
+                wp.hwndInsertAfter = NativeMethods.HWND_BOTTOM;
+                wp.flags &= ~NativeMethods.SWP_NOZORDER;
+                System.Runtime.InteropServices.Marshal.StructureToPtr(wp, m.LParam, true);
+            }
             base.WndProc(ref m);
             if (m.Msg != NativeMethods.WM_NCHITTEST || (int)m.Result != NativeMethods.HTCLIENT) return;
+            if (_host.Settings.LockPosition) return;
             var p = PointToClient(new Point(unchecked((short)(long)m.LParam), unchecked((short)((long)m.LParam >> 16))));
             var edge = P(6);
             bool l = p.X < edge, r = p.X >= ClientSize.Width - edge, t = p.Y < edge, b = p.Y >= ClientSize.Height - edge;

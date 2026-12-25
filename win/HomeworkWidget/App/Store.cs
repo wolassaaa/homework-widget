@@ -35,6 +35,10 @@ namespace HomeworkWidget.App
         public List<string> Keywords { get; set; } = Classify.DefaultExamKeywords.ToList();
         public bool OpenAtLogin { get; set; } = false;
         public bool AlwaysOnTop { get; set; }
+        /** Widget z-order mode: "desktop" (pinned to desktop bottom like GamePP) | "normal" | "topmost". */
+        public string PinMode { get; set; } = "desktop";
+        /** Lock widget position & size on desktop to prevent accidental drag/resize. */
+        public bool LockPosition { get; set; } = false;
         public int? X { get; set; }
         public int? Y { get; set; }
         public int? Width { get; set; }

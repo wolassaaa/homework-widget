@@ -9,7 +9,7 @@
 [![Windows](https://img.shields.io/badge/Windows-C%23%20.NET%204.8%20(~25MB)-0078D4?style=for-the-badge&logo=windows&logoColor=white)](win/)
 [![Read-Only](https://img.shields.io/badge/Moodle%20API-100%25%20Read--Only-137333?style=for-the-badge)](#安全与纯只读承诺)
 
-[⬇️ 下载 Android 正式版 APK (v0.4.0)](https://github.com/wolassaaa/homework-widget/releases/download/v0.4.0/app-release.apk) · [💻 下载 Windows 轻量版 ZIP (74 KB)](https://github.com/wolassaaa/homework-widget/releases/download/v0.4.0/HomeworkWidget-0.4.0-win.zip) · [📖 安卓安装指引](docs/安卓安装.md) · [🔑 令牌获取说明](docs/安装与令牌.md)
+[⬇️ 下载 Android 正式版 APK (v0.4.0)](https://github.com/wolassaaa/homework-widget/releases/download/v0.5.0/app-release.apk) · [💻 下载 Windows 轻量版 ZIP (v0.5.0 · 85 KB)](https://github.com/wolassaaa/homework-widget/releases/download/v0.5.0/HomeworkWidget-0.5.0-win.zip) · [📖 安卓安装指引](docs/安卓安装.md) · [🔑 令牌获取说明](docs/安装与令牌.md)
 
 </div>
 
@@ -76,7 +76,7 @@
 | 平台 | 技术栈 | 当前状态 | 路径 |
 |---|---|---|---|
 | **Android** | Kotlin · Jetpack Compose · Material 3 · Glance | ✅ `v0.4.0` 正式签名可用 | [`android/`](android/) |
-| **Windows** | C# · WinForms · .NET Framework 4.8（~170 KB / ~25 MB 内存） | ✅ `v0.4.0` 绿色免安装可用（全功能 + 定时同步课件） | [`win/`](win/) |
+| **Windows** | C# · WinForms · .NET Framework 4.8（~204 KB / ~25 MB 内存） | ✅ `v0.5.0` 桌面底层挂件 + 宽屏大窗工作台 + 定时课件同步 | [`win/`](win/) |
 | **iPad** | JavaScript · Scriptable（~34 KB 单文件） | ✅ 可用 | [`ipad/`](ipad/) |
 
 ### Android 构建与测试
