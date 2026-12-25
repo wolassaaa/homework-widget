@@ -306,6 +306,9 @@ class Strings private constructor(private val lang: Lang) {
     val gradeDetailLetter get() = t("官方等级", "官方等級", "Official grade")
     val gradeDetailFeedback get() = t("老师评语", "老師評語", "Teacher feedback")
     val gradeDetailNoFeedback get() = t("老师未填写文字评语", "老師未填寫文字評語", "No written feedback from teacher")
+    val officialTotalLabel get() = t("官方总评", "官方總評", "Official total")
+    val sortByCourse get() = t("按课程", "按課程", "By course")
+    val sortByDue get() = t("按截止", "按截止", "By due date")
     fun gradeVsAvg(diff: Int) = when {
         diff > 0 -> t("高于班均分 +$diff%", "高於班均分 +$diff%", "+$diff% vs class avg")
         diff < 0 -> t("低于班均分 $diff%", "低於班均分 $diff%", "$diff% vs class avg")

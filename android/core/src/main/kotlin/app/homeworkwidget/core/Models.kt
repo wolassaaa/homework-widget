@@ -63,4 +63,6 @@ data class Snapshot(
     val errors: List<String> = emptyList(),
     val grades: List<GradeRecord> = emptyList(),
     val announcements: List<CourseAnnouncement> = emptyList(),
+    /** Official course-level total grade from gradereport_overview_get_course_grades (course shortname -> formatted grade). */
+    val courseOfficialGrades: Map<String, String> = emptyMap(),
 )

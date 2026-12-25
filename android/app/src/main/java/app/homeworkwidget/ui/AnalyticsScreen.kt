@@ -254,9 +254,11 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
             if (summary.courses.isNotEmpty() || ui.settings.hiddenGradeCourses.isNotEmpty()) {
                 AnalyticsCard(title = s.courseGpaHeading) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val officialGrades = ui.snapshot?.courseOfficialGrades.orEmpty()
                         for (course in summary.courses) {
                             CourseGpaRow(
                                 course = course,
+                                officialGrade = officialGrades[course.course],
                                 aTargetPct = scale.aThreshold.roundToInt(),
                                 s = s,
                                 dark = dark,
@@ -370,6 +372,7 @@ private fun AnalyticsCard(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun CourseGpaRow(
     course: CourseGpaEstimate,
+    officialGrade: String?,
     aTargetPct: Int,
     s: Strings,
     dark: Boolean,
@@ -401,6 +404,14 @@ private fun CourseGpaRow(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                officialGrade?.let { og ->
+                    Text(
+                        "${s.officialTotalLabel}: $og",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Text(
                     s.weightEarnedLost(
                         String.format(java.util.Locale.US, "%.1f", course.earnedPoints),

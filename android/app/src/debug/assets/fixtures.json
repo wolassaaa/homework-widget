@@ -409,5 +409,21 @@
     ]
    }
   }
+ },
+ "gradereport_overview_get_course_grades": {
+  "grades": [
+   {"courseid": 5, "grade": "87.2% (A)"},
+   {"courseid": 9, "grade": "80.8% (A-)"}
+  ]
+ },
+ "core_completion_get_activities_completion_status": {
+  "byParam": "courseid",
+  "values": {
+   "9": {
+    "statuses": [
+     {"cmid": 301, "state": 1}
+    ]
+   }
+  }
  }
 }

@@ -101,6 +101,7 @@ private fun Note(text: String?) {
 fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
     val s = ui.text
     var selectedAnnouncement by remember { mutableStateOf<CourseAnnouncement?>(null) }
+    var sortByDue by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Header(
             title = s.appName,
@@ -150,6 +151,11 @@ fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
                     onClick = { actions.setFilter(ListFilter.HIDDEN) },
                     label = { Text(s.filterHidden(viewState.counts.hidden)) },
                 )
+                FilterChip(
+                    selected = sortByDue,
+                    onClick = { sortByDue = !sortByDue },
+                    label = { Text(if (sortByDue) s.sortByDue else s.sortByCourse) },
+                )
             }
         }
         PullToRefreshBox(isRefreshing = ui.refreshing, onRefresh = actions::refresh, modifier = Modifier.weight(1f)) {
@@ -172,7 +178,24 @@ fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
                             )
                         }
                     }
-                    items(groups, key = { it.course }) { CourseCard(it, ui.now, ui.settings, s, actions) }
+                    if (sortByDue) {
+                        val flatItems = groups.flatMap { it.items }.sortedWith(
+                            compareBy<Item> { it.status == "submitted" || it.status == "hidden" }
+                                .thenBy { it.dueAt ?: Long.MAX_VALUE }
+                                .thenBy { it.title },
+                        )
+                        item(key = "flat_due_card") {
+                            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    for (item in flatItems) {
+                                        ItemRow(item, ui.now, ui.settings.overrides.containsKey(item.id), s, actions)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        items(groups, key = { it.course }) { CourseCard(it, ui.now, ui.settings, s, actions) }
+                    }
                 }
             }
         }

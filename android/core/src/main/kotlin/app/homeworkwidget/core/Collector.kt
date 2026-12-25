@@ -294,6 +294,42 @@ object Collector {
         }
         val sortedAnnouncements = announcements.distinctBy { it.id }.sortedByDescending { it.postedAt }.take(12)
 
+        // Best-effort read-only official course total grades (gradereport_overview_get_course_grades).
+        val officialGrades = linkedMapOf<String, String>()
+        if (userId != null) {
+            val (overviewEl, _) = tryRead("gradereport_overview_get_course_grades", mapOf("userid" to userId))
+            for (g in overviewEl.field("grades").arr().orEmpty()) {
+                val cid = g.field("courseid").long() ?: continue
+                val cShort = courseById[cid].field("shortname").str()?.takeIf { it.isNotBlank() } ?: continue
+                val gradeStr = g.field("grade").str()?.trim()?.takeIf { it.isNotEmpty() && it != "-" } ?: continue
+                officialGrades[cShort] = gradeStr
+            }
+        }
+
+        // Best-effort read-only activity completion status to resolve "unknown" non-assign/quiz activities.
+        if (userId != null && courseIds.isNotEmpty() && kept.any { it.status == "unknown" }) {
+            val compResponses = inParallel(courseIds.map { cid ->
+                suspend { tryRead("core_completion_get_activities_completion_status", mapOf("courseid" to cid, "userid" to userId)) }
+            })
+            val completedCmids = mutableSetOf<Long>()
+            for ((body, _) in compResponses) {
+                for (st in body.field("statuses").arr().orEmpty()) {
+                    val state = st.field("state").long() ?: continue
+                    if (state == 1L || state == 2L) {
+                        st.field("cmid").long()?.let { completedCmids += it }
+                    }
+                }
+            }
+            if (completedCmids.isNotEmpty()) {
+                for (r in kept) {
+                    if (r.status == "unknown") {
+                        val cmid = r.item.id.substringAfter(':', "").toLongOrNull()
+                        if (cmid != null && cmid in completedCmids) r.status = "submitted"
+                    }
+                }
+            }
+        }
+
         val items = kept.map { r ->
             val kind = Classify.kind(r.item.modname, r.item.title, keywords, r.gradeCategory)
             r.item.copy(
@@ -310,6 +346,7 @@ object Collector {
             errors = errors,
             grades = collectedGrades,
             announcements = sortedAnnouncements,
+            courseOfficialGrades = officialGrades,
         )
     }
 }
