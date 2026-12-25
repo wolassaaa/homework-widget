@@ -298,6 +298,19 @@ class Strings private constructor(private val lang: Lang) {
         "notices" -> t("日历与公告通知", "日曆與公告通知", "Calendar & Notices")
         else -> t("其他只读接口", "其他唯讀介面", "Other read-only")
     }
+    val announcementsHeading get() = t("最新课程公告", "最新課程公告", "Course announcements")
+    val announcementOpenMoodle get() = t("在浏览器查看原帖", "在瀏覽器查看原帖", "Open post in Moodle")
+    val gradeDetailScore get() = t("得分", "得分", "Score")
+    val gradeDetailAvg get() = t("班级均分", "班級均分", "Class average")
+    val gradeDetailContrib get() = t("总评贡献", "總評貢獻", "Course total contribution")
+    val gradeDetailLetter get() = t("官方等级", "官方等級", "Official grade")
+    val gradeDetailFeedback get() = t("老师评语", "老師評語", "Teacher feedback")
+    val gradeDetailNoFeedback get() = t("老师未填写文字评语", "老師未填寫文字評語", "No written feedback from teacher")
+    fun gradeVsAvg(diff: Int) = when {
+        diff > 0 -> t("高于班均分 +$diff%", "高於班均分 +$diff%", "+$diff% vs class avg")
+        diff < 0 -> t("低于班均分 $diff%", "低於班均分 $diff%", "$diff% vs class avg")
+        else -> t("与班均分持平", "與班均分持平", "On par with class avg")
+    }
     val noExams get() = t("近期无考试", "近期無考試", "No upcoming exams")
     fun moreExams(n: Int) = t("还有 $n 场考试", "還有 $n 場考試", "$n more exams")
     fun summaryBreakdown(exams: Int, others: Int) = when {

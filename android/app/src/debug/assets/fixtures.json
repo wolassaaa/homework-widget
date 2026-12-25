@@ -246,6 +246,10 @@
         "weightformatted": "15.00 %",
         "graderaw": 88.0,
         "grademax": 100.0,
+        "averageformatted": "79.00 %",
+        "contributiontocoursetotal": "13.20 %",
+        "lettergradeformatted": "A",
+        "feedback": "<p>Great normalization design and clean ER cardinality. Watch out for weak entity notation on Q3.</p>",
         "gradedategraded": -1296000
        },
        {
@@ -306,6 +310,9 @@
         "weightformatted": "10.00 %",
         "graderaw": 76.0,
         "grademax": 100.0,
+        "averageformatted": "72.00 %",
+        "contributiontocoursetotal": "7.60 %",
+        "feedback": "<p>Solid row reduction; review determinant properties before the midterm.</p>",
         "gradedategraded": -1814400
        },
        {
@@ -355,6 +362,49 @@
         "weightformatted": "10.00 %"
        }
       ]
+     }
+    ]
+   }
+  }
+ },
+ "mod_forum_get_forums_by_courses": [
+  {
+   "id": 701,
+   "course": 5,
+   "type": "news",
+   "name": "Announcements"
+  },
+  {
+   "id": 702,
+   "course": 9,
+   "type": "news",
+   "name": "Announcements"
+  }
+ ],
+ "mod_forum_get_forum_discussions": {
+  "byParam": "forumid",
+  "values": {
+   "701": {
+    "discussions": [
+     {
+      "id": 8001,
+      "discussion": 8001,
+      "subject": "数据库作业 3 提交格式提醒",
+      "message": "<p>请大家把 SQL 脚本和截图合并成一个 PDF 上传，截止时间不变（今晚 22:00）。</p>",
+      "userfullname": "Prof. Chan",
+      "timemodified": -14400
+     }
+    ]
+   },
+   "702": {
+    "discussions": [
+     {
+      "id": 8002,
+      "discussion": 8002,
+      "subject": "Midterm Exam 考场与复习范围更新",
+      "message": "<p>期中考试涵盖第 1–4 章（矩阵、特征值与正交投影），可带一页 A4 手写公式表，考场改至 RRS 905。</p>",
+      "userfullname": "Dr. Li",
+      "timemodified": -86400
      }
     ]
    }

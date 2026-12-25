@@ -82,6 +82,11 @@ class GpaAnalyticsTest {
         assertEquals(2, perm.readOnlyTotal)
         val gradesGroup = perm.groups.first { it.id == "grades" }
         assertEquals(2, gradesGroup.readOnlyFunctions.size)
-        assertEquals(listOf("gradereport_user_get_grade_items"), gradesGroup.usedByApp)
+        assertEquals(
+            listOf("gradereport_overview_get_course_grades", "gradereport_user_get_grade_items"),
+            gradesGroup.usedByApp,
+        )
+
+        assertEquals("Line 1\nLine 2 & more", Collector.stripHtml("<p>Line 1<br>Line 2 &amp; more</p>"))
     }
 }

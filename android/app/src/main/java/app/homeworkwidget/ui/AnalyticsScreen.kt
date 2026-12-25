@@ -2,6 +2,7 @@ package app.homeworkwidget.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +51,7 @@ import app.homeworkwidget.core.CourseGpaEstimate
 import app.homeworkwidget.core.DeadlineLoadPoint
 import app.homeworkwidget.core.GpaAnalytics
 import app.homeworkwidget.core.GpaScale
+import app.homeworkwidget.core.GradeRecord
 import app.homeworkwidget.core.GradeTrendPoint
 import app.homeworkwidget.core.Present
 import app.homeworkwidget.core.Strings
@@ -61,6 +64,7 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
     val scale = GpaScale.fromCode(ui.settings.gpaScale)
     var simulateOn by remember { mutableStateOf(false) }
     var simulatedScore by remember { mutableFloatStateOf(85f) }
+    var selectedGrade by remember { mutableStateOf<GradeRecord?>(null) }
 
     val allGrades = ui.snapshot?.grades.orEmpty()
     val hiddenSet = ui.settings.hiddenGradeCourses.toSet()
@@ -251,7 +255,14 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
                 AnalyticsCard(title = s.courseGpaHeading) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         for (course in summary.courses) {
-                            CourseGpaRow(course, scale.aThreshold.roundToInt(), s, dark, onHide = { actions.toggleHideGradeCourse(course.course) })
+                            CourseGpaRow(
+                                course = course,
+                                aTargetPct = scale.aThreshold.roundToInt(),
+                                s = s,
+                                dark = dark,
+                                onHide = { actions.toggleHideGradeCourse(course.course) },
+                                onSelectGrade = { selectedGrade = it },
+                            )
                         }
                         if (ui.settings.hiddenGradeCourses.isNotEmpty()) {
                             Text(
@@ -288,6 +299,50 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
             Spacer(Modifier.height(24.dp))
         }
     }
+
+    selectedGrade?.let { rec ->
+        GradeDetailDialog(rec = rec, s = s, onDismiss = { selectedGrade = null })
+    }
+}
+
+@Composable
+private fun GradeDetailDialog(rec: GradeRecord, s: Strings, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(rec.title, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${s.detailCourse}: ${rec.course} ${rec.courseName}".trim(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                rec.percent?.let { pct ->
+                    val rawStr = if (rec.score != null) "${String.format(java.util.Locale.US, "%.1f", rec.score)} / ${String.format(java.util.Locale.US, "%.0f", rec.maxScore)} (${pct.roundToInt()}%)" else "${pct.roundToInt()}%"
+                    Text("${s.gradeDetailScore}: $rawStr", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                }
+                Present.formatWeight(rec.weightPercent)?.let { w ->
+                    Text("${s.detailWeight}: $w", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
+                rec.contributionPercent?.let { c ->
+                    Text("${s.gradeDetailContrib}: ${String.format(java.util.Locale.US, "%.1f%%", c)}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
+                rec.letterGrade?.let { l ->
+                    Text("${s.gradeDetailLetter}: $l", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                }
+                rec.classAveragePercent?.let { avg ->
+                    val vs = rec.percent?.let { p -> " (${s.gradeVsAvg((p - avg).roundToInt())})" } ?: ""
+                    Text("${s.gradeDetailAvg}: ${avg.roundToInt()}%$vs", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(s.gradeDetailFeedback, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    rec.feedback ?: s.gradeDetailNoFeedback,
+                    fontSize = 13.sp,
+                    color = if (rec.feedback != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(s.close) }
+        },
+    )
 }
 
 @Composable
@@ -313,7 +368,14 @@ private fun AnalyticsCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CourseGpaRow(course: CourseGpaEstimate, aTargetPct: Int, s: Strings, dark: Boolean, onHide: () -> Unit) {
+private fun CourseGpaRow(
+    course: CourseGpaEstimate,
+    aTargetPct: Int,
+    s: Strings,
+    dark: Boolean,
+    onHide: () -> Unit,
+    onSelectGrade: (GradeRecord) -> Unit,
+) {
     val tileBg = if (dark) Palette.TileDark else Palette.TileLight
     val earnedColor = if (dark) Color(0xFF81C995) else Color(0xFF137333)
     val lostColor = if (dark) Color(0xFFF28B82) else Color(0xFFC5221F)
@@ -406,7 +468,10 @@ private fun CourseGpaRow(course: CourseGpaEstimate, aTargetPct: Int, s: Strings,
             Spacer(Modifier.height(8.dp))
             for (imp in course.impacts) {
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelectGrade(imp.record) }
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(

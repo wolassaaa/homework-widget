@@ -23,6 +23,34 @@ object Collector {
     }
 
     private val WEIGHT_NUMBER_REGEX = Regex("""(\d+(?:\.\d+)?)""")
+    private val HTML_TAG_REGEX = Regex("""<[^>]+>""")
+    private val MULTI_SPACE_REGEX = Regex("""[ \t\u00A0]+""")
+    private val MULTI_NL_REGEX = Regex("""\n{3,}""")
+
+    internal fun stripHtml(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val cleaned = raw
+            .replace(Regex("""(?i)<br\s*/?>"""), "\n")
+            .replace(Regex("""(?i)</p>|</div>|</li>"""), "\n")
+            .replace(HTML_TAG_REGEX, "")
+            .replace("&nbsp;", " ")
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .lines()
+            .joinToString("\n") { it.replace(MULTI_SPACE_REGEX, " ").trim() }
+            .replace(MULTI_NL_REGEX, "\n\n")
+            .trim()
+        return cleaned.takeIf { it.isNotEmpty() }
+    }
+
+    private fun parsePercentNumber(raw: String?): Double? {
+        if (raw.isNullOrBlank()) return null
+        val num = WEIGHT_NUMBER_REGEX.find(raw)?.groupValues?.get(1)?.toDoubleOrNull() ?: return null
+        return num.takeIf { it in 0.0..100.0 }
+    }
 
     private fun parseWeightPercent(gradeItem: JsonElement): Double? {
         val raw = gradeItem.field("weightraw").dbl()
@@ -199,6 +227,11 @@ object Collector {
 
                     if (rawScore != null || weight != null) {
                         val gradeId = if (giId != null) "grade:$courseId:$giId" else "grade:$courseId:${collectedGrades.size}"
+                        val feedback = stripHtml(gi.field("feedback").str())
+                        val letter = gi.field("lettergradeformatted").str()?.trim()?.takeIf { it.isNotEmpty() && it != "-" }
+                        val avgPct = parsePercentNumber(gi.field("averageformatted").str())
+                            ?: gi.field("average").dbl()?.let { a -> if (maxScore > 0.0 && a <= maxScore) (a / maxScore * 100.0).coerceIn(0.0, 100.0) else null }
+                        val contribPct = parsePercentNumber(gi.field("contributiontocoursetotal").str())
                         collectedGrades += GradeRecord(
                             id = gradeId,
                             course = courseShort,
@@ -209,11 +242,57 @@ object Collector {
                             maxScore = maxScore,
                             weightPercent = weight,
                             gradedAt = gradedAt,
+                            feedback = feedback,
+                            letterGrade = letter,
+                            classAveragePercent = avgPct,
+                            contributionPercent = contribPct,
                         )
                     }
                 }
             }
         }
+
+        // Best-effort read-only fetch of recent course announcements (news forums); never fails refresh.
+        val announcements = mutableListOf<CourseAnnouncement>()
+        if (courseIds.isNotEmpty()) {
+            val (forumsEl, _) = tryRead("mod_forum_get_forums_by_courses", mapOf("courseids" to courseIds))
+            val newsForums = forumsEl.arr().orEmpty().filter { it.field("type").str() == "news" }
+            val discResponses = inParallel(newsForums.map { f ->
+                val fid = f.field("id").long()
+                suspend {
+                    if (fid != null) tryRead("mod_forum_get_forum_discussions", mapOf("forumid" to fid, "perpage" to 3))
+                    else null to false
+                }
+            })
+            val cutoff = now - 30 * DAY
+            for ((idx, forum) in newsForums.withIndex()) {
+                val cid = forum.field("course").long()
+                val cEl = cid?.let { courseById[it] }
+                val cShort = cEl.field("shortname").str() ?: ""
+                val cFull = cEl.field("fullname").str() ?: ""
+                val discBody = discResponses.getOrNull(idx)?.first ?: continue
+                for (d in discBody.field("discussions").arr().orEmpty()) {
+                    val posted = validTimestamp(d.field("timemodified")) ?: validTimestamp(d.field("created")) ?: continue
+                    if (posted < cutoff) continue
+                    val did = d.field("discussion").long() ?: d.field("id").long() ?: continue
+                    val subject = d.field("subject").str()?.trim().orEmpty().ifEmpty { d.field("name").str()?.trim().orEmpty() }
+                    if (subject.isEmpty()) continue
+                    val msg = stripHtml(d.field("message").str()) ?: ""
+                    val author = d.field("userfullname").str()?.trim()?.takeIf { it.isNotEmpty() }
+                    announcements += CourseAnnouncement(
+                        id = "ann:$did",
+                        course = cShort,
+                        courseName = cFull,
+                        title = subject,
+                        message = msg,
+                        author = author,
+                        postedAt = posted,
+                        url = "$site/mod/forum/discuss.php?d=$did",
+                    )
+                }
+            }
+        }
+        val sortedAnnouncements = announcements.distinctBy { it.id }.sortedByDescending { it.postedAt }.take(12)
 
         val items = kept.map { r ->
             val kind = Classify.kind(r.item.modname, r.item.title, keywords, r.gradeCategory)
@@ -225,6 +304,12 @@ object Collector {
                 gradeCategory = r.gradeCategory,
             )
         }.filterNot { it.status == "submitted" && it.dueAt != null && it.dueAt < now }
-        return Snapshot(fetchedAt = now, items = items, errors = errors, grades = collectedGrades)
+        return Snapshot(
+            fetchedAt = now,
+            items = items,
+            errors = errors,
+            grades = collectedGrades,
+            announcements = sortedAnnouncements,
+        )
     }
 }

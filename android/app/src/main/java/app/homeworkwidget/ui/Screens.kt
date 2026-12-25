@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.homeworkwidget.core.CourseAnnouncement
 import app.homeworkwidget.core.CourseGroup
 import app.homeworkwidget.core.Item
 import app.homeworkwidget.core.ListFilter
@@ -99,6 +100,7 @@ private fun Note(text: String?) {
 @Composable
 fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
     val s = ui.text
+    var selectedAnnouncement by remember { mutableStateOf<CourseAnnouncement?>(null) }
     Column(Modifier.fillMaxSize()) {
         Header(
             title = s.appName,
@@ -160,6 +162,16 @@ fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
                     null,
                 ) {}
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val announcements = ui.snapshot?.announcements.orEmpty()
+                    if (announcements.isNotEmpty() && ui.searchQuery.isBlank() && ui.filter != ListFilter.HIDDEN) {
+                        item(key = "announcements_card") {
+                            AnnouncementsCard(
+                                announcements = announcements.take(3),
+                                s = s,
+                                onSelect = { selectedAnnouncement = it },
+                            )
+                        }
+                    }
                     items(groups, key = { it.course }) { CourseCard(it, ui.now, ui.settings, s, actions) }
                 }
             }
@@ -169,6 +181,93 @@ fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
         val rawItem = ui.snapshot?.items?.firstOrNull { it.id == item.id }
         ItemDetailDialog(item, rawItem, ui.now, ui.settings, s, actions)
     }
+    selectedAnnouncement?.let { ann ->
+        AnnouncementDetailDialog(
+            ann = ann,
+            s = s,
+            onOpenBrowser = {
+                selectedAnnouncement = null
+                actions.open(ann.url)
+            },
+            onDismiss = { selectedAnnouncement = null },
+        )
+    }
+}
+
+@Composable
+private fun AnnouncementsCard(
+    announcements: List<CourseAnnouncement>,
+    s: Strings,
+    onSelect: (CourseAnnouncement) -> Unit,
+) {
+    val fmt = remember { DateTimeFormatter.ofPattern("M/d") }
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                s.announcementsHeading,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            for (ann in announcements) {
+                val dateStr = Instant.ofEpochSecond(ann.postedAt).atZone(ZoneId.systemDefault()).format(fmt)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+                        .clickable { onSelect(ann) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            ann.title,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val meta = listOfNotNull(ann.course.takeIf { it.isNotBlank() }, ann.author, dateStr).joinToString(" · ")
+                        Text(meta, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnnouncementDetailDialog(
+    ann: CourseAnnouncement,
+    s: Strings,
+    onOpenBrowser: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val dateStr = Instant.ofEpochSecond(ann.postedAt).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(ann.title, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val meta = listOfNotNull(ann.course.takeIf { it.isNotBlank() }, ann.author, dateStr).joinToString(" · ")
+                Text(meta, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(ann.message.ifBlank { ann.title }, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(4.dp))
+                Button(onClick = onOpenBrowser, modifier = Modifier.fillMaxWidth()) {
+                    Text(s.announcementOpenMoodle)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(s.close) }
+        },
+    )
 }
 
 @Composable

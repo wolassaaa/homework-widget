@@ -31,10 +31,30 @@ data class GradeRecord(
     val maxScore: Double = 100.0,
     val weightPercent: Double? = null,
     val gradedAt: Long? = null,
+    /** Teacher's written feedback (plain text, HTML stripped), if provided. */
+    val feedback: String? = null,
+    /** Official letter grade from Moodle (e.g. "A-"), if configured. */
+    val letterGrade: String? = null,
+    /** Class average percentage (0..100), if enabled by the teacher. */
+    val classAveragePercent: Double? = null,
+    /** Official contribution to course total percentage, if provided by Moodle. */
+    val contributionPercent: Double? = null,
 ) {
     val percent: Double?
         get() = if (score != null && maxScore > 0.0) (score / maxScore * 100.0).coerceIn(0.0, 100.0) else null
 }
+
+@Serializable
+data class CourseAnnouncement(
+    val id: String,
+    val course: String,
+    val courseName: String,
+    val title: String,
+    val message: String,
+    val author: String? = null,
+    val postedAt: Long,
+    val url: String,
+)
 
 @Serializable
 data class Snapshot(
@@ -42,4 +62,5 @@ data class Snapshot(
     val items: List<Item>,
     val errors: List<String> = emptyList(),
     val grades: List<GradeRecord> = emptyList(),
+    val announcements: List<CourseAnnouncement> = emptyList(),
 )
