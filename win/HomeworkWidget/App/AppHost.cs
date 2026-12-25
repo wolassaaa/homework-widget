@@ -19,6 +19,7 @@ namespace HomeworkWidget.App
 
         private readonly Store _store;
         private readonly Refresher _refresher;
+        private readonly FileSyncService _fileSync;
         private readonly string _fixturePath;
         private int _refreshingCount;
 
@@ -27,6 +28,7 @@ namespace HomeworkWidget.App
             _store = new Store(dataDir, protector);
             _fixturePath = fixturePath;
             _refresher = new Refresher(_store, CollectWithToken, NowSeconds);
+            _fileSync = new FileSyncService(dataDir);
             var snapshot = _store.LoadSnapshot();
             Current = new RefreshResult
             {
@@ -38,6 +40,7 @@ namespace HomeworkWidget.App
         public bool DemoMode => _fixturePath != null;
         public bool IsRefreshing { get; private set; }
         public RefreshResult Current { get; private set; }
+        public FileSyncStatus FileSync => _fileSync.Status;
         public Settings Settings => _store.GetSettings();
         public TokenLogEntry TokenLog => _store.TokenLog();
         public event Action StateChanged;
@@ -71,6 +74,11 @@ namespace HomeworkWidget.App
             try
             {
                 Current = await _refresher.Refresh();
+                var st = _store.GetSettings();
+                if (st.AutoSyncFiles && Current.Snapshot?.Files != null && Current.Snapshot.Files.Count > 0)
+                {
+                    _ = SyncFilesNow();
+                }
             }
             finally
             {
@@ -78,6 +86,34 @@ namespace HomeworkWidget.App
                 IsRefreshing = remaining > 0;
                 StateChanged?.Invoke();
             }
+        }
+
+        public Task<FileSyncStatus> SyncFilesNow()
+        {
+            var st = _store.GetSettings();
+            var token = _store.GetToken();
+            var files = Current.Snapshot?.Files;
+            var folder = string.IsNullOrWhiteSpace(st.SyncFolder) ? FileSyncService.DefaultSyncFolder() : st.SyncFolder;
+            return _fileSync.Sync(files, token, folder, st.MaxFileSizeMb, DemoMode, () => StateChanged?.Invoke());
+        }
+
+        public async Task<PermissionReport> InspectPermissions()
+        {
+            var token = _store.GetToken();
+            if (string.IsNullOrEmpty(token)) throw new InvalidOperationException("No token");
+            IMoodleCaller caller = DemoMode
+                ? (IMoodleCaller)new FixtureCaller(_fixturePath, NowSeconds())
+                : new MoodleClient(Site, token, Post, ms => Task.Delay(ms), () => Clock.ElapsedMilliseconds);
+            var info = await caller.Call("core_webservice_get_site_info").ConfigureAwait(false);
+            return MoodlePermissions.Parse(info);
+        }
+
+        public void OpenSyncFolder()
+        {
+            var st = _store.GetSettings();
+            var folder = string.IsNullOrWhiteSpace(st.SyncFolder) ? FileSyncService.DefaultSyncFolder() : st.SyncFolder;
+            Directory.CreateDirectory(folder);
+            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
         }
 
         public Task SetToken(string token)

@@ -5,7 +5,9 @@ namespace HomeworkWidget.App
 {
     public class Theme
     {
-        public Color Back, Card, Text, Muted, Line, Red, RedSoft, Amber, Green, Purple, Done, Banner, BannerText, Hover;
+        public Color Back, Card, Tile, Text, Muted, Line;
+        public Color Primary, PrimarySoft, Red, RedSoft, Amber, AmberSoft, Green, GreenSoft, Purple, PurpleSoft;
+        public Color Done, Banner, BannerText, Hover;
 
         public static bool SystemIsDark()
         {
@@ -15,22 +17,53 @@ namespace HomeworkWidget.App
 
         public static Theme Current() => SystemIsDark() ? Dark : Light;
 
+        // Classic Material Design 3 palette matching the Android app
         public static readonly Theme Light = new Theme
         {
-            Back = Color.FromArgb(243, 243, 243), Card = Color.White, Text = Color.FromArgb(27, 27, 27), Muted = Color.FromArgb(107, 107, 107),
-            Line = Color.FromArgb(222, 222, 222), Red = Color.FromArgb(0xA3, 0x2D, 0x2D), RedSoft = Color.FromArgb(0xF7, 0xC1, 0xC1),
-            Amber = Color.FromArgb(0x85, 0x4F, 0x0B), Green = Color.FromArgb(0x3B, 0x6D, 0x11), Purple = Color.FromArgb(0x53, 0x4A, 0xB7),
-            Done = Color.FromArgb(138, 138, 138), Banner = Color.FromArgb(0xFA, 0xEE, 0xDA), BannerText = Color.FromArgb(0x63, 0x38, 0x06),
-            Hover = Color.FromArgb(232, 232, 232),
+            Back = Color.FromArgb(0xF3, 0xF6, 0xFB),
+            Card = Color.White,
+            Tile = Color.FromArgb(0xF6, 0xF8, 0xFC),
+            Text = Color.FromArgb(0x1F, 0x24, 0x2D),
+            Muted = Color.FromArgb(0x5F, 0x67, 0x76),
+            Line = Color.FromArgb(0xE2, 0xE7, 0xF0),
+            Primary = Color.FromArgb(0x1A, 0x73, 0xE8),
+            PrimarySoft = Color.FromArgb(0xE8, 0xF0, 0xFE),
+            Red = Color.FromArgb(0xC5, 0x22, 0x1F),
+            RedSoft = Color.FromArgb(0xFC, 0xE8, 0xE6),
+            Amber = Color.FromArgb(0xB0, 0x60, 0x00),
+            AmberSoft = Color.FromArgb(0xFE, 0xF7, 0xE0),
+            Green = Color.FromArgb(0x13, 0x73, 0x33),
+            GreenSoft = Color.FromArgb(0xE6, 0xF4, 0xEA),
+            Purple = Color.FromArgb(0x7B, 0x1F, 0xA2),
+            PurpleSoft = Color.FromArgb(0xF3, 0xE8, 0xFD),
+            Done = Color.FromArgb(0x8A, 0x92, 0xA0),
+            Banner = Color.FromArgb(0xFE, 0xF7, 0xE0),
+            BannerText = Color.FromArgb(0x63, 0x38, 0x06),
+            Hover = Color.FromArgb(0xEB, 0xF0, 0xF7),
         };
 
         public static readonly Theme Dark = new Theme
         {
-            Back = Color.FromArgb(32, 32, 32), Card = Color.FromArgb(43, 43, 43), Text = Color.FromArgb(241, 241, 241), Muted = Color.FromArgb(168, 168, 168),
-            Line = Color.FromArgb(55, 55, 55), Red = Color.FromArgb(0xF0, 0x95, 0x95), RedSoft = Color.FromArgb(0x5A, 0x23, 0x23),
-            Amber = Color.FromArgb(0xFA, 0xC7, 0x75), Green = Color.FromArgb(0x97, 0xC4, 0x59), Purple = Color.FromArgb(0xAF, 0xA9, 0xEC),
-            Done = Color.FromArgb(138, 138, 138), Banner = Color.FromArgb(0x41, 0x24, 0x02), BannerText = Color.FromArgb(0xFA, 0xC7, 0x75),
-            Hover = Color.FromArgb(45, 45, 45),
+            Back = Color.FromArgb(0x12, 0x15, 0x1B),
+            Card = Color.FromArgb(0x1E, 0x22, 0x2B),
+            Tile = Color.FromArgb(0x27, 0x2C, 0x37),
+            Text = Color.FromArgb(0xE3, 0xE8, 0xF0),
+            Muted = Color.FromArgb(0x9A, 0xA3, 0xB2),
+            Line = Color.FromArgb(0x2F, 0x35, 0x42),
+            Primary = Color.FromArgb(0x8A, 0xB4, 0xF8),
+            PrimarySoft = Color.FromArgb(0x1D, 0x2C, 0x44),
+            Red = Color.FromArgb(0xF2, 0x8B, 0x82),
+            RedSoft = Color.FromArgb(0x47, 0x1E, 0x1D),
+            Amber = Color.FromArgb(0xFD, 0xD6, 0x63),
+            AmberSoft = Color.FromArgb(0x3E, 0x30, 0x12),
+            Green = Color.FromArgb(0x81, 0xC9, 0x95),
+            GreenSoft = Color.FromArgb(0x17, 0x36, 0x24),
+            Purple = Color.FromArgb(0xD7, 0xAE, 0xFB),
+            PurpleSoft = Color.FromArgb(0x32, 0x23, 0x47),
+            Done = Color.FromArgb(0x8A, 0x92, 0xA0),
+            Banner = Color.FromArgb(0x3E, 0x30, 0x12),
+            BannerText = Color.FromArgb(0xFD, 0xD6, 0x63),
+            Hover = Color.FromArgb(0x2A, 0x30, 0x3D),
         };
     }
 }

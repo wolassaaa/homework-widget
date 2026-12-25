@@ -39,6 +39,13 @@ namespace HomeworkWidget.App
         public int? Y { get; set; }
         public int? Width { get; set; }
         public int? Height { get; set; }
+        public string Language { get; set; } = "system";
+        public string GpaScale { get; set; } = GpaAnalytics.ScaleHkbu85;
+        public bool ShowGrades { get; set; } = true;
+        public List<string> HiddenGradeCourses { get; set; } = new List<string>();
+        public bool AutoSyncFiles { get; set; } = true;
+        public string SyncFolder { get; set; } = FileSyncService.DefaultSyncFolder();
+        public int MaxFileSizeMb { get; set; } = 50;
     }
 
     public class Store

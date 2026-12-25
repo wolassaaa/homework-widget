@@ -42,6 +42,20 @@ namespace HomeworkWidget.Core
             }
         }
 
+        public static double? Dbl(object value)
+        {
+            switch (value)
+            {
+                case double f: return f;
+                case float fl: return fl;
+                case decimal d: return (double)d;
+                case int i: return i;
+                case long l: return l;
+                case string s when double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed): return parsed;
+                default: return null;
+            }
+        }
+
         public static string Str(object value) => value as string;
     }
 }
