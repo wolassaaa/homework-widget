@@ -15,7 +15,30 @@ object Collector {
     private val ASSESS_MODULES = setOf("assign", "quiz", "turnitintooltwo", "lesson", "workshop", "choice", "feedback", "h5pactivity")
     private val DUE_LABELS = setOf("due", "due date", "closes", "close", "closing date", "截止日期", "截止时间", "到期日")
 
-    private class Rec(val item: Item) { var dueAt = item.dueAt; var status = item.status }
+    private class Rec(val item: Item) {
+        var dueAt = item.dueAt
+        var status = item.status
+        var weightPercent = item.weightPercent
+        var gradeCategory = item.gradeCategory
+    }
+
+    private val WEIGHT_NUMBER_REGEX = Regex("""(\d+(?:\.\d+)?)""")
+
+    private fun parseWeightPercent(gradeItem: JsonElement): Double? {
+        val raw = gradeItem.field("weightraw")?.let {
+            it.str()?.toDoubleOrNull()
+        }
+        val fromRaw = when {
+            raw == null || raw <= 0.0 -> null
+            raw <= 1.0 -> raw * 100.0
+            raw <= 100.0 -> raw
+            else -> null
+        }
+        if (fromRaw != null) return fromRaw
+        val formatted = gradeItem.field("weightformatted").str() ?: return null
+        val num = WEIGHT_NUMBER_REGEX.find(formatted)?.groupValues?.get(1)?.toDoubleOrNull() ?: return null
+        return num.takeIf { it > 0.0 && it <= 100.0 }
+    }
 
     private fun validTimestamp(v: JsonElement?): Long? = v.long()?.takeIf { it > 0 }
 
@@ -131,8 +154,49 @@ object Collector {
             r.status = if (r.item.modname == "assign") Classify.assignStatus(body) else Classify.quizStatus(body)
         }
 
-        val items = kept.map { it.item.copy(dueAt = it.dueAt, status = it.status) }
-            .filterNot { it.status == "submitted" && it.dueAt != null && it.dueAt < now }
+        val userId = info.field("userid").long()
+        val gradeReports = if (userId != null && courseIds.isNotEmpty()) {
+            inParallel(courseIds.map { cid ->
+                suspend { tryRead("gradereport_user_get_grade_items", mapOf("courseid" to cid, "userid" to userId)) }
+            })
+        } else emptyList()
+        for ((index, _) in courseIds.withIndex()) {
+            val body = gradeReports.getOrNull(index)?.first ?: continue
+            for (ug in body.field("usergrades").arr().orEmpty()) {
+                val gradeItems = ug.field("gradeitems").arr().orEmpty()
+                val categoryNames = mutableMapOf<Long, String>()
+                for (gi in gradeItems) {
+                    if (gi.field("itemtype").str() == "category") {
+                        val catId = gi.field("iteminstance").long() ?: gi.field("categoryid").long()
+                        val catName = gi.field("itemname").str()?.trim()?.takeIf { it.isNotEmpty() }
+                        if (catId != null && catName != null) categoryNames[catId] = catName
+                    }
+                }
+                for (gi in gradeItems) {
+                    if (gi.field("itemtype").str() != "mod") continue
+                    val mod = gi.field("itemmodule").str() ?: continue
+                    val cmid = gi.field("cmid").long()
+                        ?: gi.field("iteminstance").long()?.let { cmidOfInstance["$mod:$it"] }
+                        ?: continue
+                    val rec = records["$mod:$cmid"] ?: continue
+                    parseWeightPercent(gi)?.let { rec.weightPercent = it }
+                    val catId = gi.field("categoryid").long()
+                    val catName = catId?.let { categoryNames[it] }
+                    if (catName != null) rec.gradeCategory = catName
+                }
+            }
+        }
+
+        val items = kept.map { r ->
+            val kind = Classify.kind(r.item.modname, r.item.title, keywords, r.gradeCategory)
+            r.item.copy(
+                kind = kind,
+                dueAt = r.dueAt,
+                status = r.status,
+                weightPercent = r.weightPercent,
+                gradeCategory = r.gradeCategory,
+            )
+        }.filterNot { it.status == "submitted" && it.dueAt != null && it.dueAt < now }
         return Snapshot(fetchedAt = now, items = items, errors = errors)
     }
 }

@@ -54,6 +54,42 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/next_due_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.StripWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_strip_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/strip_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.LargeListWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_large_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/large_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ExamsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_exams_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/exams_widget_info" />
+        </receiver>
         <receiver
             android:name=".widget.WidgetPinnedReceiver"
             android:exported="false" />

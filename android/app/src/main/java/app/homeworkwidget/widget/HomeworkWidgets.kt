@@ -67,7 +67,8 @@ object HomeworkWidgets {
 
     suspend fun updateAll(context: Context) {
         val manager = GlanceAppWidgetManager(context)
-        for (widget in listOf(HomeworkWidget(), NextDueWidget())) {
+        val allWidgets = listOf(HomeworkWidget(), NextDueWidget(), StripWidget(), LargeListWidget(), ExamsWidget())
+        for (widget in allWidgets) {
             for (id in manager.getGlanceIds(widget.javaClass)) {
                 updateAppWidgetState(context, id) { it[VERSION] = (it[VERSION] ?: 0L) + 1 }
                 widget.update(context, id)
@@ -84,13 +85,22 @@ object HomeworkWidgets {
         )
     }
 
-    /** Number of placed instances of the "list" (4×2) or "next" (2×2) widget on the home screen. */
+    /** Number of placed instances of a widget kind ("list" | "next" | "strip" | "large" | "exams"). */
     fun placedCount(context: Context, kind: String): Int {
-        val receiver = if (kind == "next") NextDueWidgetReceiver::class.java else HomeworkWidgetReceiver::class.java
+        val receiver = when (kind) {
+            "next" -> NextDueWidgetReceiver::class.java
+            "strip" -> StripWidgetReceiver::class.java
+            "large" -> LargeListWidgetReceiver::class.java
+            "exams" -> ExamsWidgetReceiver::class.java
+            else -> HomeworkWidgetReceiver::class.java
+        }
         return runCatching {
             AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, receiver)).size
         }.getOrDefault(0)
     }
+
+    fun totalPlacedCount(context: Context): Int =
+        listOf("list", "next", "strip", "large", "exams").sumOf { placedCount(context, it) }
 }
 
 class WidgetPinnedReceiver : BroadcastReceiver() {
@@ -279,6 +289,183 @@ class HomeworkWidgetReceiver : GlanceAppWidgetReceiver() {
 
 class NextDueWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = NextDueWidget()
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        RefreshWorker.schedule(context)
+    }
+}
+
+/** 4×1 compact single-row strip: pending count + nearest item + urgency pill + refresh. */
+class StripWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        provideContent {
+            currentState(HomeworkWidgets.VERSION)
+            StripWidgetContent(context, HomeworkWidgets.model(context), context.strings())
+        }
+    }
+}
+
+@Composable
+internal fun StripWidgetContent(context: Context, model: WidgetModel, s: Strings) {
+    Row(
+        GlanceModifier.fillMaxSize().background(bg).cornerRadius(20.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when (model) {
+            WidgetModel.NoToken -> Box(GlanceModifier.defaultWeight().clickable(openApp(context, settings = true))) {
+                Text(s.widgetNoToken, style = TextStyle(color = muted, fontSize = 14.sp), maxLines = 1)
+            }
+            WidgetModel.TokenInvalid -> Box(GlanceModifier.defaultWeight().clickable(openApp(context, settings = true))) {
+                Text(s.widgetTokenInvalid, style = TextStyle(color = red, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            }
+            WidgetModel.Loading -> Box(GlanceModifier.defaultWeight().clickable(openApp(context))) {
+                Text(s.loading, style = TextStyle(color = muted, fontSize = 14.sp), maxLines = 1)
+            }
+            WidgetModel.AllDone -> Box(GlanceModifier.defaultWeight().clickable(openApp(context))) {
+                Text(s.widgetAllDone, style = TextStyle(color = cp(Palette.Green, Palette.GreenOnDark), fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            }
+            is WidgetModel.Items -> {
+                val first = model.rows.first()
+                Row(GlanceModifier.clickable(openApp(context)), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${model.pending}", style = TextStyle(color = red, fontSize = 24.sp, fontWeight = FontWeight.Bold))
+                    Spacer(GlanceModifier.width(10.dp))
+                }
+                Column(GlanceModifier.defaultWeight().clickable(openMoodle(first.url) ?: openApp(context))) {
+                    Text(first.title, style = TextStyle(color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+                    Text(first.meta, style = TextStyle(color = muted, fontSize = 11.sp), maxLines = 1)
+                }
+                Spacer(GlanceModifier.width(8.dp))
+                Pill(first)
+            }
+        }
+        if (model != WidgetModel.NoToken) {
+            Spacer(GlanceModifier.width(4.dp))
+            Image(
+                ImageProvider(R.drawable.ic_refresh), contentDescription = s.refresh, colorFilter = ColorFilter.tint(muted),
+                modifier = GlanceModifier.size(28.dp).padding(4.dp).clickable(actionRunCallback<RefreshCallback>()),
+            )
+        }
+    }
+}
+
+/** 4×4 tall overview card: pending count + exam/task breakdown + full scrollable list with weights. */
+class LargeListWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        provideContent {
+            currentState(HomeworkWidgets.VERSION)
+            LargeListWidgetContent(context, HomeworkWidgets.model(context), context.strings())
+        }
+    }
+}
+
+@Composable
+internal fun LargeListWidgetContent(context: Context, model: WidgetModel, s: Strings) {
+    Column(GlanceModifier.fillMaxSize().background(bg).cornerRadius(24.dp).padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(GlanceModifier.defaultWeight().clickable(openApp(context))) {
+                val itemsModel = model as? WidgetModel.Items
+                if (itemsModel != null) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("${itemsModel.pending}", style = TextStyle(color = red, fontSize = 30.sp, fontWeight = FontWeight.Bold))
+                        Spacer(GlanceModifier.width(6.dp))
+                        Text(s.toHandIn, modifier = GlanceModifier.padding(bottom = 4.dp), style = TextStyle(color = ink, fontSize = 15.sp))
+                    }
+                    val examCount = itemsModel.rows.count { it.kind == "exam" }
+                    val otherCount = itemsModel.pending - examCount
+                    val sub = listOfNotNull(s.summaryBreakdown(examCount, otherCount), itemsModel.staleLabel).joinToString(" · ")
+                    Text(sub, style = TextStyle(color = muted, fontSize = 12.sp), maxLines = 1)
+                } else {
+                    Text(s.widgetTitle, style = TextStyle(color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                }
+            }
+            if (model != WidgetModel.NoToken) Image(
+                ImageProvider(R.drawable.ic_refresh), contentDescription = s.refresh, colorFilter = ColorFilter.tint(muted),
+                modifier = GlanceModifier.size(34.dp).padding(4.dp).clickable(actionRunCallback<RefreshCallback>()),
+            )
+        }
+        Spacer(GlanceModifier.height(8.dp))
+        when (model) {
+            WidgetModel.NoToken -> Message(s.widgetNoToken, muted, openApp(context, settings = true))
+            WidgetModel.TokenInvalid -> Message(s.widgetTokenInvalid, red, openApp(context, settings = true))
+            WidgetModel.Loading -> Message(s.loading, muted, openApp(context))
+            WidgetModel.AllDone -> Message(s.widgetAllDone, cp(Palette.Green, Palette.GreenOnDark), openApp(context))
+            is WidgetModel.Items -> LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                items(model.rows) { ItemRow(it) }
+            }
+        }
+    }
+}
+
+/** 2×2 exams-only countdown card in exam purple. */
+class ExamsWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        provideContent {
+            currentState(HomeworkWidgets.VERSION)
+            ExamsWidgetContent(context, HomeworkWidgets.model(context), context.strings())
+        }
+    }
+}
+
+@Composable
+internal fun ExamsWidgetContent(context: Context, model: WidgetModel, s: Strings) {
+    val exams = (model as? WidgetModel.Items)?.rows?.filter { it.kind == "exam" }.orEmpty()
+    val first = exams.firstOrNull()
+    val purpleBg = cp(Color(0xFFEFEDF8), Color(0xFF28243D))
+    val purpleFg = cp(Palette.Purple, Palette.PurpleOnDark)
+    val card = if (first == null) bg else purpleBg
+    Column(GlanceModifier.fillMaxSize().background(card).cornerRadius(24.dp).padding(14.dp).clickable(
+        when (model) {
+            WidgetModel.NoToken, WidgetModel.TokenInvalid -> openApp(context, settings = true)
+            else -> first?.let { openMoodle(it.url) } ?: openApp(context)
+        },
+    )) {
+        val notice: Pair<String, androidx.glance.unit.ColorProvider>? = when {
+            model == WidgetModel.NoToken -> s.widgetNoToken to muted
+            model == WidgetModel.TokenInvalid -> s.widgetTokenInvalidShort to red
+            model == WidgetModel.Loading -> s.loading to muted
+            first == null -> s.noExams to purpleFg
+            else -> null
+        }
+        when {
+            notice != null -> Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    notice.first,
+                    style = TextStyle(color = notice.second, fontSize = if (first == null && model is WidgetModel.Items) 17.sp else 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+                )
+            }
+            first != null -> {
+                Text(s.examsHeading, style = TextStyle(color = purpleFg, fontSize = 13.sp))
+                Text(first.remaining, style = TextStyle(color = purpleFg, fontSize = 26.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Text(first.title, style = TextStyle(color = purpleFg, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 2)
+                Spacer(GlanceModifier.defaultWeight())
+                val footer = if (exams.size > 1) s.moreExams(exams.size - 1) else first.meta
+                Text(footer, style = TextStyle(color = purpleFg, fontSize = 12.sp), maxLines = 1)
+            }
+        }
+    }
+}
+
+class StripWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = StripWidget()
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        RefreshWorker.schedule(context)
+    }
+}
+
+class LargeListWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = LargeListWidget()
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        RefreshWorker.schedule(context)
+    }
+}
+
+class ExamsWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ExamsWidget()
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)

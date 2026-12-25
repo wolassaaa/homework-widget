@@ -14,6 +14,10 @@ data class Item(
     val dueAt: Long?,
     val status: String,
     val url: String,
+    /** Percentage weight in the course gradebook (0..100), if configured by the teacher. */
+    val weightPercent: Double? = null,
+    /** Gradebook category name (e.g. "Examinations", "Quizzes", "Assignments"), if available. */
+    val gradeCategory: String? = null,
 )
 
 @Serializable

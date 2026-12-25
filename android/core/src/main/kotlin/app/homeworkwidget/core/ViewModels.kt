@@ -66,6 +66,7 @@ data class WidgetRow(
     val kind: String,
     val status: String,
     val url: String,
+    val weightLabel: String? = null,
 )
 
 /** Everything a home-screen widget shows, decided without Android so it can be tested. */
@@ -94,15 +95,20 @@ fun widgetModel(
     val pending = Present.sortItems(Present.applySettings(snapshot.items, settings).filter(Present::isPending))
     if (pending.isEmpty()) return WidgetModel.AllDone
     val rows = pending.map { i ->
-        val extra = when {
-            i.kind == "exam" -> " · " + s.exam
-            i.status == "unknown" -> " · " + s.statusUnknown
-            else -> ""
+        val weight = Present.formatWeight(i.weightPercent)
+        val parts = buildList {
+            if (i.course.isNotBlank()) add(i.course)
+            if (weight != null) add(weight)
+            when {
+                i.kind == "exam" -> add(s.exam)
+                i.status == "unknown" -> add(s.statusUnknown)
+            }
         }
         WidgetRow(
-            title = i.title, meta = i.course + extra,
+            title = i.title, meta = parts.joinToString(" · "),
             remaining = i.dueAt?.let { Present.formatRemaining(it, now, s) } ?: s.noDate,
             urgency = Present.urgency(i, now), kind = i.kind, status = i.status, url = i.url,
+            weightLabel = weight,
         )
     }
     return WidgetModel.Items(pending.size, rows, staleLabel(snapshot.fetchedAt, now, zone, s))

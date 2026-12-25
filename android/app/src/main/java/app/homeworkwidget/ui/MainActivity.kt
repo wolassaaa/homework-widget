@@ -40,9 +40,12 @@ import app.homeworkwidget.core.TokenLog
 import app.homeworkwidget.data.AppGraph
 import app.homeworkwidget.data.RefreshWorker
 import app.homeworkwidget.data.ReminderNotifier
+import app.homeworkwidget.widget.ExamsWidgetReceiver
 import app.homeworkwidget.widget.HomeworkWidgetReceiver
 import app.homeworkwidget.widget.HomeworkWidgets
+import app.homeworkwidget.widget.LargeListWidgetReceiver
 import app.homeworkwidget.widget.NextDueWidgetReceiver
+import app.homeworkwidget.widget.StripWidgetReceiver
 import app.homeworkwidget.widget.WidgetPinnedReceiver
 import kotlinx.coroutines.launch
 
@@ -59,6 +62,7 @@ data class UiState(
     val showDemo: Boolean = false,
     val listWidgetCount: Int = 0,
     val nextWidgetCount: Int = 0,
+    val totalWidgetCount: Int = 0,
     val widgetPinNote: String? = null,
     val showWidgetGuide: Boolean = false,
     val searchQuery: String = "",
@@ -122,6 +126,7 @@ class MainActivity : ComponentActivity() {
             message = message, text = strings(), showDemo = BuildConfig.DEBUG && AppGraph.demoFixtures(this) != null,
             listWidgetCount = HomeworkWidgets.placedCount(this, "list"),
             nextWidgetCount = HomeworkWidgets.placedCount(this, "next"),
+            totalWidgetCount = HomeworkWidgets.totalPlacedCount(this),
             notificationsAllowed = ReminderNotifier.hasNotificationPermission(this),
             ignoringBatteryOptimizations = run {
                 val pm = getSystemService(POWER_SERVICE) as PowerManager
@@ -205,9 +210,15 @@ class MainActivity : ComponentActivity() {
 
         override fun addWidget(kind: String) {
             val manager = AppWidgetManager.getInstance(this@MainActivity)
-            val receiver = if (kind == "next") NextDueWidgetReceiver::class.java else HomeworkWidgetReceiver::class.java
+            val (receiver, reqCode) = when (kind) {
+                "next" -> NextDueWidgetReceiver::class.java to 2
+                "strip" -> StripWidgetReceiver::class.java to 3
+                "large" -> LargeListWidgetReceiver::class.java to 4
+                "exams" -> ExamsWidgetReceiver::class.java to 5
+                else -> HomeworkWidgetReceiver::class.java to 1
+            }
             val callback = PendingIntent.getBroadcast(
-                this@MainActivity, if (kind == "next") 2 else 1,
+                this@MainActivity, reqCode,
                 Intent(this@MainActivity, WidgetPinnedReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -218,6 +229,13 @@ class MainActivity : ComponentActivity() {
             } else {
                 ui.copy(widgetPinNote = strings().pinRequested)
             }
+        }
+
+        override fun setLanguage(language: String) {
+            val store = AppGraph.store(this@MainActivity)
+            store.saveSettings(store.getSettings().copy(language = language))
+            reload(null)
+            lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
         }
 
         override fun openWidgetGuide() { ui = ui.copy(showWidgetGuide = true) }

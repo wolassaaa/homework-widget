@@ -83,6 +83,14 @@ object Present {
         if (cleanTitle == item.title && eff == item.status) item else item.copy(title = cleanTitle, status = eff)
     }
 
+    /** Formats a gradebook weight like 20.0 -> "20%", 12.5 -> "12.5%". Null when missing or non-positive. */
+    fun formatWeight(weightPercent: Double?): String? {
+        if (weightPercent == null || weightPercent <= 0.0 || weightPercent > 100.0) return null
+        val rounded = kotlin.math.round(weightPercent * 10.0) / 10.0
+        val text = if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
+        return "$text%"
+    }
+
     fun isPending(i: Item): Boolean = i.status != "submitted" && i.status != "hidden"
 
     /** "red" | "amber" | "normal" | "done" */

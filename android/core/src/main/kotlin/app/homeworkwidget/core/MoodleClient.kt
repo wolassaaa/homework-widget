@@ -65,7 +65,7 @@ class MoodleClient(
         val ALLOWED_FUNCTIONS = setOf(
             "core_webservice_get_site_info", "core_enrol_get_users_courses", "core_course_get_contents",
             "core_calendar_get_action_events_by_timesort", "mod_assign_get_assignments", "mod_quiz_get_quizzes_by_courses",
-            "mod_assign_get_submission_status", "mod_quiz_get_user_attempts",
+            "mod_assign_get_submission_status", "mod_quiz_get_user_attempts", "gradereport_user_get_grade_items",
         )
         private const val MIN_INTERVAL_MS = 150L
 

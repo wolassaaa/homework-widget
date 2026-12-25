@@ -5,6 +5,12 @@
     <string name="widget_list_desc">Your nearest homework, whether it\'s handed in, and how long is left</string>
     <string name="widget_next_name">Homework: due next</string>
     <string name="widget_next_desc">The one due soonest</string>
+    <string name="widget_strip_name">Homework: compact bar (4×1)</string>
+    <string name="widget_strip_desc">One-line count and next deadline</string>
+    <string name="widget_large_name">Homework: full overview (4×4)</string>
+    <string name="widget_large_desc">Tall card with exam breakdown, weights, and full list</string>
+    <string name="widget_exams_name">Homework: exams countdown (2×2)</string>
+    <string name="widget_exams_desc">Purple countdown card focused on upcoming exams</string>
     <string name="preview_list_count">3</string>
     <string name="preview_list_header">to hand in</string>
     <string name="preview_item_1">Database Assignment 3</string>

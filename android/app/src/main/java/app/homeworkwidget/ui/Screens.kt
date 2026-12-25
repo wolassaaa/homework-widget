@@ -230,7 +230,8 @@ private fun ItemRow(item: Item, now: Long, isManual: Boolean, s: Strings, action
                 item.status == "unknown" && item.kind != "exam" -> s.statusUnknownLong
                 else -> s.kind(item.kind)
             }
-            val meta = if (isManual) "$baseMeta · ${s.manualTag}" else baseMeta
+            val weightText = Present.formatWeight(item.weightPercent)
+            val meta = listOfNotNull(baseMeta, weightText, if (isManual) s.manualTag else null).joinToString(" · ")
             Text(meta, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(8.dp))
@@ -276,6 +277,12 @@ private fun ItemDetailDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${s.detailCourse}: ${item.course}  ${item.courseName}".trim(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${s.detailType}: ${s.kind(item.kind)} (${item.modname})", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Present.formatWeight(item.weightPercent)?.let { w ->
+                    Text("${s.detailWeight}: $w", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                }
+                item.gradeCategory?.takeIf { it.isNotBlank() }?.let { cat ->
+                    Text("${s.detailCategory}: $cat", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Text("${s.detailDue}: $dueText", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     "${s.detailStatus}: $statusText" + if (isManual) " · ${s.manualTag}" else "",
@@ -334,6 +341,25 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Header(s.settings, if (ui.hasToken) s.done else "", if (ui.hasToken) actions::openList else ({}))
         Note(ui.message)
+        Section(s.languageHeading) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    "system" to s.langSystem,
+                    "zh-Hans" to s.langZhHans,
+                    "zh-Hant" to s.langZhHant,
+                    "en" to s.langEn,
+                ).forEach { (code, label) ->
+                    FilterChip(
+                        selected = ui.settings.language == code,
+                        onClick = { actions.setLanguage(code) },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
         Section(s.connectHeading) {
             Text(s.connectHelp, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(12.dp))
@@ -358,10 +384,13 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
         Section(s.widgetHeading) {
             Text(s.widgetHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
-            Text(s.widgetStatus(ui.listWidgetCount, ui.nextWidgetCount), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            Text(s.widgetStatusTotal(ui.totalWidgetCount), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { actions.addWidget("strip") }, modifier = Modifier.fillMaxWidth()) { Text(s.addStripWidget) }
             OutlinedButton(onClick = { actions.addWidget("list") }, modifier = Modifier.fillMaxWidth()) { Text(s.addListWidget) }
+            OutlinedButton(onClick = { actions.addWidget("large") }, modifier = Modifier.fillMaxWidth()) { Text(s.addLargeWidget) }
             OutlinedButton(onClick = { actions.addWidget("next") }, modifier = Modifier.fillMaxWidth()) { Text(s.addNextWidget) }
+            OutlinedButton(onClick = { actions.addWidget("exams") }, modifier = Modifier.fillMaxWidth()) { Text(s.addExamsWidget) }
             ui.widgetPinNote?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)

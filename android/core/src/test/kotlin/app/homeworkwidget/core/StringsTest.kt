@@ -12,7 +12,8 @@ class StringsTest {
     private val cjk = Regex("[\\u4e00-\\u9fff\\u3000-\\u303f\\uff01-\\uff5e]")
 
     @Test fun chineseOnlyWhenThePhoneLanguageIsChinese() {
-        for (tag in listOf("zh", "zh-CN", "zh-HK", "zh-Hant-TW", "ZH-cn")) assertSame(tag, Strings.CHINESE, Strings.forLanguage(tag))
+        for (tag in listOf("zh", "zh-CN", "zh-Hans", "ZH-cn")) assertSame(tag, Strings.CHINESE, Strings.forLanguage(tag))
+        for (tag in listOf("zh-HK", "zh-TW", "zh-Hant", "zh-Hant-TW", "zh-MO")) assertSame(tag, Strings.TRADITIONAL, Strings.forLanguage(tag))
         for (tag in listOf("en", "en-US", "en-HK", "ja-JP", "", null)) assertSame(tag.toString(), Strings.ENGLISH, Strings.forLanguage(tag))
     }
 
@@ -49,14 +50,19 @@ class StringsTest {
     }
 
     @Test fun everyTextExistsInBothLanguagesAndEnglishHasNoChinese() {
+        val nativeLanguageNames = setOf("getLangZhHans", "getLangZhHant")
         val getters = Strings::class.java.methods.filter { it.parameterCount == 0 && it.returnType == String::class.java && it.name.startsWith("get") }
         assert(getters.size > 30) { "only ${getters.size} texts" }
         for (g in getters) {
             val zh = g.invoke(Strings.CHINESE) as String
+            val hant = g.invoke(Strings.TRADITIONAL) as String
             val en = g.invoke(Strings.ENGLISH) as String
             assert(zh.isNotBlank()) { "${g.name} zh" }
+            assert(hant.isNotBlank()) { "${g.name} hant" }
             assert(en.isNotBlank()) { "${g.name} en" }
-            assertFalse("${g.name}: $en", cjk.containsMatchIn(en))
+            if (g.name !in nativeLanguageNames) {
+                assertFalse("${g.name}: $en", cjk.containsMatchIn(en))
+            }
         }
         assertFalse(cjk.containsMatchIn(Strings.ENGLISH.tokenLog("1/2 03:04", "—", null)))
         assertFalse(cjk.containsMatchIn(Strings.ENGLISH.fetchedAt("1/2 03:04")))

@@ -1,181 +1,242 @@
 package app.homeworkwidget.core
 
 /**
- * Every word the app and widgets show. Chinese when the phone's language is Chinese (any region or script),
- * English otherwise. Each text keeps both languages on one line so neither can be forgotten.
+ * Every word the app and widgets show, in Simplified Chinese, Traditional Chinese, and English.
+ * Keeping all three on one call site ensures none can be forgotten.
  */
-class Strings private constructor(private val zh: Boolean) {
-    private fun t(chinese: String, english: String) = if (zh) chinese else english
+class Strings private constructor(private val lang: Lang) {
+    private enum class Lang { ZH_HANS, ZH_HANT, EN }
+
+    private fun t(hans: String, hant: String, en: String) = when (lang) {
+        Lang.ZH_HANS -> hans
+        Lang.ZH_HANT -> hant
+        Lang.EN -> en
+    }
 
     // remaining time (pills)
-    fun minutes(n: Long) = t("$n 分钟", "$n min")
-    fun hours(n: Long) = t("$n 小时", "$n h")
-    fun days(n: Long) = t("$n 天", "$n d")
-    fun daysHours(d: Long, h: Long) = t("$d 天 $h 时", "$d d $h h")
-    fun overdue(span: String) = t("已过期 $span", "$span overdue")
-    val noDate get() = t("未定", "No date")
+    fun minutes(n: Long) = t("$n 分钟", "$n 分鐘", "$n min")
+    fun hours(n: Long) = t("$n 小时", "$n 小時", "$n h")
+    fun days(n: Long) = t("$n 天", "$n 天", "$n d")
+    fun daysHours(d: Long, h: Long) = t("$d 天 $h 时", "$d 天 $h 時", "$d d $h h")
+    fun overdue(span: String) = t("已过期 $span", "已逾期 $span", "$span overdue")
+    val noDate get() = t("未定", "未定", "No date")
 
     // items
     fun kind(kind: String) = when (kind) {
-        "quiz" -> t("测验", "Quiz")
-        "exam" -> t("考试", "Exam")
-        else -> t("作业", "Assignment")
+        "quiz" -> t("测验", "測驗", "Quiz")
+        "exam" -> t("考试", "考試", "Exam")
+        else -> t("作业", "功課", "Assignment")
     }
-    val exam get() = t("考试", "Exam")
-    val statusUnknown get() = t("状态未知", "Status unknown")
-    val statusUnknownLong get() = t("交没交：状态未知", "Handed in? Unknown")
-    val submitted get() = t("已交", "Handed in")
-    fun leftCount(n: Int) = t("$n 项没交", "$n left")
-    val allHandedIn get() = t("都交了", "All handed in")
-    fun dataFrom(clock: String) = t("$clock 的数据", "Data from $clock")
-    fun fetchedAt(stamp: String) = t("$stamp 读取", "Fetched $stamp")
+    val exam get() = t("考试", "考試", "Exam")
+    val statusUnknown get() = t("状态未知", "狀態未知", "Status unknown")
+    val statusUnknownLong get() = t("交没交：状态未知", "交了嗎：狀態未知", "Handed in? Unknown")
+    val submitted get() = t("已交", "已交", "Handed in")
+    fun leftCount(n: Int) = t("$n 项没交", "$n 項未交", "$n left")
+    val allHandedIn get() = t("都交了", "全交了", "All handed in")
+    fun dataFrom(clock: String) = t("$clock 的数据", "$clock 的資料", "Data from $clock")
+    fun fetchedAt(stamp: String) = t("$stamp 读取", "$stamp 讀取", "Fetched $stamp")
 
     // list page
-    val appName get() = t("作业", "Homework")
-    val settings get() = t("设置", "Settings")
-    val done get() = t("完成", "Done")
-    val notConnected get() = t("还没连接 Moodle", "Moodle isn't connected yet")
-    val goToSettings get() = t("去设置", "Open settings")
-    val loading get() = t("正在读取…", "Loading…")
-    val noDataPull get() = t("还没有数据，下拉刷新", "No data yet. Pull down to refresh")
-    val nothingSoon get() = t("最近 30 天没有作业", "Nothing due in the next 30 days")
-    val searchPlaceholder get() = t("搜索作业或课程", "Search homework or course")
-    val clearSearch get() = t("清空", "Clear")
-    fun filterAll(n: Int) = t("全部 $n", "All $n")
-    fun filterPending(n: Int) = t("未交 $n", "Pending $n")
-    fun filterSubmitted(n: Int) = t("已交 $n", "Done $n")
-    fun filterHidden(n: Int) = t("已隐藏 $n", "Hidden $n")
-    val noMatches get() = t("没有符合条件的作业", "No matching items")
-    val hiddenLabel get() = t("已隐藏", "Hidden")
-    val manualTag get() = t("手动设置", "Manual")
-    val detailCourse get() = t("课程", "Course")
-    val detailType get() = t("类型", "Type")
-    val detailDue get() = t("截止时间", "Due")
-    val detailDueTbd get() = t("未定（TBD）", "TBD (no due date)")
-    val detailStatus get() = t("当前状态", "Status")
-    val detailMoodleStatus get() = t("学校读取", "From Moodle")
-    val statusNotSubmitted get() = t("未交", "Not handed in")
-    val markSubmitted get() = t("标为已交", "Mark as done")
-    val markNotSubmitted get() = t("标为未交", "Mark as pending")
-    val hideItem get() = t("隐藏 / 移除", "Hide")
-    val restoreAuto get() = t("恢复自动状态", "Use Moodle status")
-    val openInBrowser get() = t("在浏览器打开 Moodle", "Open in Moodle")
-    val close get() = t("关闭", "Close")
-    val lateFilterHeading get() = t("迟交箱（Late Submission）", "Late submission dropboxes")
-    val hideLateLabel get() = t("默认隐藏迟交箱", "Hide Late Submission items")
+    val appName get() = t("作业", "功課", "Homework")
+    val settings get() = t("设置", "設定", "Settings")
+    val done get() = t("完成", "完成", "Done")
+    val notConnected get() = t("还没连接 Moodle", "尚未連接 Moodle", "Moodle isn't connected yet")
+    val goToSettings get() = t("去设置", "前往設定", "Open settings")
+    val loading get() = t("正在读取…", "正在讀取…", "Loading…")
+    val noDataPull get() = t("还没有数据，下拉刷新", "還沒有資料，下拉重新整理", "No data yet. Pull down to refresh")
+    val nothingSoon get() = t("最近 30 天没有作业", "最近 30 天沒有功課", "Nothing due in the next 30 days")
+    val searchPlaceholder get() = t("搜索作业或课程", "搜尋功課或課程", "Search homework or course")
+    val clearSearch get() = t("清空", "清除", "Clear")
+    fun filterAll(n: Int) = t("全部 $n", "全部 $n", "All $n")
+    fun filterPending(n: Int) = t("未交 $n", "未交 $n", "Pending $n")
+    fun filterSubmitted(n: Int) = t("已交 $n", "已交 $n", "Done $n")
+    fun filterHidden(n: Int) = t("已隐藏 $n", "已隱藏 $n", "Hidden $n")
+    val noMatches get() = t("没有符合条件的作业", "沒有符合條件的功課", "No matching items")
+    val hiddenLabel get() = t("已隐藏", "已隱藏", "Hidden")
+    val manualTag get() = t("手动设置", "手動設定", "Manual")
+    val detailCourse get() = t("课程", "課程", "Course")
+    val detailType get() = t("类型", "類型", "Type")
+    val detailWeight get() = t("总评占比", "總評佔比", "Weight")
+    val detailCategory get() = t("成绩册分类", "成績冊分類", "Grade category")
+    val detailDue get() = t("截止时间", "截止時間", "Due")
+    val detailDueTbd get() = t("未定（TBD）", "未定（TBD）", "TBD (no due date)")
+    val detailStatus get() = t("当前状态", "目前狀態", "Status")
+    val detailMoodleStatus get() = t("学校读取", "學校讀取", "From Moodle")
+    val statusNotSubmitted get() = t("未交", "未交", "Not handed in")
+    val markSubmitted get() = t("标为已交", "標為已交", "Mark as done")
+    val markNotSubmitted get() = t("标为未交", "標為未交", "Mark as pending")
+    val hideItem get() = t("隐藏 / 移除", "隱藏 / 移除", "Hide")
+    val restoreAuto get() = t("恢复自动状态", "恢復自動狀態", "Use Moodle status")
+    val openInBrowser get() = t("在浏览器打开 Moodle", "在瀏覽器開啟 Moodle", "Open in Moodle")
+    val close get() = t("关闭", "關閉", "Close")
+
+    // language settings
+    val languageHeading get() = t("显示语言", "顯示語言", "Language")
+    val langSystem get() = t("跟随系统", "跟隨系統", "System")
+    val langZhHans get() = "简体中文"
+    val langZhHant get() = "繁體中文"
+    val langEn get() = "English"
+
+    // late filter & reminders
+    val lateFilterHeading get() = t("迟交箱（Late Submission）", "遲交箱（Late Submission）", "Late submission dropboxes")
+    val hideLateLabel get() = t("默认隐藏迟交箱", "預設隱藏遲交箱", "Hide Late Submission items")
     val hideLateHelp get() = t(
         "开启后，名字含 Late Submission 的迟交箱会默认归到“已隐藏”，不会出现在小组件和未交总数里；同课程正常作业已交时，对应的迟交箱也会自动隐藏。",
+        "開啟後，名稱含 Late Submission 的遲交箱會預設歸到「已隱藏」，不會出現在小工具和未交總數裡；同課程正常功課已交時，對應的遲交箱也會自動隱藏。",
         "When on, items named Late Submission move to Hidden and stay out of the widget and pending count. If the matching regular item in the same course is handed in, its late dropbox is hidden automatically.",
     )
-    val remindersHeading get() = t("本地截止提醒", "Local deadline reminders")
-    val remindersToggle get() = t("未交作业到期前发本地通知", "Notify before due dates")
+    val remindersHeading get() = t("本地截止提醒", "本機截止提醒", "Local deadline reminders")
+    val remindersToggle get() = t("未交作业到期前发本地通知", "未交功課到期前發送本機通知", "Notify before due dates")
     val remindersHelp get() = t(
         "只在手机本地发通知，不上传也不推送到外部应用。会在截止前 24 小时、6 小时、1 小时提醒有明确截止时间的未交作业；已交、已隐藏和迟交箱不会打扰你。",
+        "只在手機本機發通知，不上傳也不推送到外部應用。會在截止前 24 小時、6 小時、1 小時提醒有明確截止時間的未交功課；已交、已隱藏和遲交箱不會打擾你。",
         "Local notifications only—nothing is sent to external apps. Reminds you 24 h, 6 h, and 1 h before deadlines for open items with a due date. Handed-in, hidden, and Late Submission items stay quiet.",
     )
-    val notificationPermissionOk get() = t("通知权限：已允许", "Notifications: Allowed")
-    val notificationPermissionMissing get() = t("通知权限：未开启（收不到提醒）", "Notifications: Off (reminders won't show)")
-    val allowNotifications get() = t("允许通知", "Allow notifications")
-    val batteryOk get() = t("后台保活（忽略电池优化）：已加入白名单", "Battery optimization: Exempt (keep-alive active)")
-    val batteryMissing get() = t("后台保活（忽略电池优化）：未开启，可能被系统休眠杀掉", "Battery optimization: Restricted (may delay refresh)")
-    val allowBattery get() = t("加入电池优化白名单", "Exempt from battery optimization")
-    val testReminderButton get() = t("发一条测试提醒", "Send test reminder")
-    val testReminderSent get() = t("已发送测试通知", "Test reminder sent")
-    val reminderChannelName get() = t("作业截止提醒", "Deadline reminders")
-    val reminderChannelDesc get() = t("作业或考试快截止但还没交时在手机本地提醒", "Local alerts before open homework or exams are due")
-    fun reminderTitle(remaining: String) = t("作业快截止 · 剩 $remaining", "Due soon · $remaining left")
-    val testReminderTitle get() = t("作业提醒测试", "Homework reminder test")
-    val testReminderBody get() = t("本地通知已就绪，未交作业到期前会在这里提醒你。", "Local notifications are ready. You'll be alerted here before deadlines.")
+    val notificationPermissionOk get() = t("通知权限：已允许", "通知權限：已允許", "Notifications: Allowed")
+    val notificationPermissionMissing get() = t("通知权限：未开启（收不到提醒）", "通知權限：未開啟（收不到提醒）", "Notifications: Off (reminders won't show)")
+    val allowNotifications get() = t("允许通知", "允許通知", "Allow notifications")
+    val batteryOk get() = t("后台保活（忽略电池优化）：已加入白名单", "背景保活（忽略電池最佳化）：已加入白名單", "Battery optimization: Exempt (keep-alive active)")
+    val batteryMissing get() = t("后台保活（忽略电池优化）：未开启，可能被系统休眠杀掉", "背景保活（忽略電池最佳化）：未開啟，可能被系統休眠關閉", "Battery optimization: Restricted (may delay refresh)")
+    val allowBattery get() = t("加入电池优化白名单", "加入電池最佳化白名單", "Exempt from battery optimization")
+    val testReminderButton get() = t("发一条测试提醒", "發一條測試提醒", "Send test reminder")
+    val testReminderSent get() = t("已发送测试通知", "已發送測試通知", "Test reminder sent")
+    val reminderChannelName get() = t("作业截止提醒", "功課截止提醒", "Deadline reminders")
+    val reminderChannelDesc get() = t("作业或考试快截止但还没交时在手机本地提醒", "功課或考試快截止但尚未繳交時在手機本機提醒", "Local alerts before open homework or exams are due")
+    fun reminderTitle(remaining: String) = t("作业快截止 · 剩 $remaining", "功課快截止 · 剩 $remaining", "Due soon · $remaining left")
+    val testReminderTitle get() = t("作业提醒测试", "功課提醒測試", "Homework reminder test")
+    val testReminderBody get() = t("本地通知已就绪，未交作业到期前会在这里提醒你。", "本機通知已就緒，未交功課到期前會在這裡提醒你。", "Local notifications are ready. You'll be alerted here before deadlines.")
 
     // settings page
-    val connectHeading get() = t("连接 Moodle", "Connect Moodle")
+    val connectHeading get() = t("连接 Moodle", "連接 Moodle", "Connect Moodle")
     val connectHelp get() = t(
         "推荐用学校账号登录：在浏览器里登录学校账号，完成后选“打开作业”。",
+        "建議用學校帳號登入：在瀏覽器裡登入學校帳號，完成後選「開啟功課」。",
         "Best: sign in with your school account in the browser, then choose to open Homework when asked.",
     )
-    val schoolLogin get() = t("用学校账号登录", "Sign in with school account")
-    val schoolLoginReopen get() = t("重新打开登录页", "Reopen sign-in page")
-    val pasteHeading get() = t("或者手动粘贴令牌", "Or paste a token")
+    val schoolLogin get() = t("用学校账号登录", "用學校帳號登入", "Sign in with school account")
+    val schoolLoginReopen get() = t("重新打开登录页", "重新開啟登入頁", "Reopen sign-in page")
+    val pasteHeading get() = t("或者手动粘贴令牌", "或者手動貼上權杖", "Or paste a token")
     val pasteHelp get() = t(
         "电脑上打开 Moodle →右上角头像→偏好设置→安全密钥，复制 “Moodle mobile web service” 那一行。",
+        "電腦上開啟 Moodle → 右上角頭像 → 偏好設定 → 安全金鑰，複製「Moodle mobile web service」那一行。",
         "On a computer, open Moodle → avatar (top right) → Preferences → Security keys, and copy the \"Moodle mobile web service\" row.",
     )
-    val pastePlaceholder get() = t("粘贴令牌", "Paste token")
-    val saveAndRefresh get() = t("保存并刷新", "Save and refresh")
-    val keywordsHeading get() = t("考试关键词", "Exam keywords")
-    val keywordsHelp get() = t("名字里有这些词的算考试，标紫色。用逗号隔开。", "Names containing these words count as exams (purple). Separate with commas.")
-    val saveKeywords get() = t("保存关键词", "Save keywords")
-    val widgetHeading get() = t("放到桌面", "Put it on your home screen")
+    val pastePlaceholder get() = t("粘贴令牌", "貼上權杖", "Paste token")
+    val saveAndRefresh get() = t("保存并刷新", "儲存並重新整理", "Save and refresh")
+    val keywordsHeading get() = t("考试关键词", "考試關鍵字", "Exam keywords")
+    val keywordsHelp get() = t(
+        "名字或成绩册分类里有这些词的算考试，标紫色。用逗号隔开。",
+        "名稱或成績冊分類裡有這些詞的算考試，標紫色。用逗號隔開。",
+        "Names or grade categories containing these words count as exams (purple). Separate with commas.",
+    )
+    val saveKeywords get() = t("保存关键词", "儲存關鍵字", "Save keywords")
+    val widgetHeading get() = t("放到桌面（5 种尺寸）", "放到桌面（5 種尺寸）", "Put it on your home screen (5 sizes)")
     val widgetHelp get() = t(
         "点下面的按钮，系统会弹出放置窗口。如果没有弹出：双指在桌面上捏合 → 桌面卡片 → 底部“经典小工具” → 作业。",
+        "點下面的按鈕，系統會彈出放置視窗。如果沒有彈出：雙指在桌面上捏合 → 桌面卡片 → 底部「經典小工具」→ 功課。",
         "Tap a button below and your phone offers to place it. If nothing appears: pinch the home screen → Home screen cards → Classic widgets at the bottom → Homework.",
     )
-    val addListWidget get() = t("放 4×2 列表小组件", "Add the 4×2 list widget")
-    val addNextWidget get() = t("放 2×2 最近截止小组件", "Add the 2×2 due-next widget")
+    val addStripWidget get() = t("放 4×1 紧凑单行横条", "放 4×1 精簡單行橫條", "Add 4×1 compact strip")
+    val addListWidget get() = t("放 4×2 列表小组件", "放 4×2 列表小工具", "Add 4×2 list widget")
+    val addLargeWidget get() = t("放 4×4 全览大卡片", "放 4×4 全覽大卡片", "Add 4×4 overview card")
+    val addNextWidget get() = t("放 2×2 最近截止小组件", "放 2×2 最近截止小工具", "Add 2×2 due-next widget")
+    val addExamsWidget get() = t("放 2×2 考试倒计时专卡", "放 2×2 考試倒數專卡", "Add 2×2 exams countdown")
     fun widgetStatus(listCount: Int, nextCount: Int) = t(
         "桌面状态：4×2 列表已放 $listCount 个 · 2×2 倒计时已放 $nextCount 个",
+        "桌面狀態：4×2 列表已放 $listCount 個 · 2×2 倒數已放 $nextCount 個",
         "On home screen: $listCount list (4×2) · $nextCount due-next (2×2)",
+    )
+    fun widgetStatusTotal(total: Int) = t(
+        "桌面已放置 $total 个作业小组件",
+        "桌面已放置 $total 個功課小工具",
+        "$total homework widget(s) on home screen",
     )
     val pinRequested get() = t(
         "已向桌面发送添加请求。荣耀手机如果没有弹出确认窗，多半是被“创建桌面快捷方式”权限拦截了——点下方看荣耀手动添加步骤，或先去系统设置打开该权限。",
+        "已向桌面發送新增請求。榮耀手機如果沒有彈出確認視窗，多半是被「建立桌面捷徑」權限攔截了——點下方看榮耀手動新增步驟，或先去系統設定開啟該權限。",
         "Sent the request to your home screen. If no prompt appeared (common on Honor phones), tap the guide below to add it by hand or enable the \"Create home screen shortcuts\" permission.",
     )
-    val pinUnsupported get() = t("这个桌面不支持一键放置，请按上面的路径手动添加。", "This home screen can't place widgets for apps. Add it by hand as described above.")
-    val widgetGuideButton get() = t("荣耀 / 华为找不到小组件？点这里看步骤", "Can't find the widget on Honor? See steps")
-    val widgetGuideTitle get() = t("荣耀手机添加小组件步骤", "Adding the widget on Honor (MagicOS)")
-    val widgetGuideSteps get() = t(
-        "1. 最稳的手动路径（经典小工具）：\n回到桌面 → 双指捏合（两指向中间聚拢）→ 点底部「桌面卡片」→ 一路滑到最底部 → 点「经典小工具」（部分版本叫「窗口小工具」）→ 找到「作业」并拖到桌面空白处。\n\n2. 让“一键放置”生效：\n点下方「打开系统设置」→ 权限 → 开启「创建桌面快捷方式」，再回来点一键放置按钮。\n\n3. 列表里还是看不到？\n检查桌面是否开启了“锁定布局”、当前桌面是否有 4×2 空白格；刚装完 App 时锁屏再解锁或重启手机可刷新荣耀桌面缓存。",
-        "1. Most reliable manual path (Classic widgets):\nGo to your home screen → pinch two fingers together → tap \"Home screen cards\" → scroll all the way down → tap \"Classic widgets\" → find \"Homework\" and drag it onto an empty spot.\n\n2. Make the one-tap buttons work:\nTap \"Open system settings\" below → Permissions → turn on \"Create home screen shortcuts\", then come back and tap the button again.\n\n3. Still missing from the list?\nCheck that home screen layout isn't locked and there is a 4×2 empty space. Locking/unlocking or rebooting after installing refreshes Honor's launcher cache.",
+    val pinUnsupported get() = t(
+        "这个桌面不支持一键放置，请按上面的路径手动添加。",
+        "這個桌面不支援一鍵放置，請按上面的路徑手動新增。",
+        "This home screen can't place widgets for apps. Add it by hand as described above.",
     )
-    val gotIt get() = t("知道了", "Got it")
-    val widgetPinnedToast get() = t("已添加到桌面", "Added to home screen")
+    val widgetGuideButton get() = t("荣耀 / 华为找不到小组件？点这里看步骤", "榮耀 / 華為找不到小工具？點這裡看步驟", "Can't find the widget on Honor? See steps")
+    val widgetGuideTitle get() = t("荣耀手机添加小组件步骤", "榮耀手機新增小工具步驟", "Adding the widget on Honor (MagicOS)")
+    val widgetGuideSteps get() = t(
+        "1. 最稳的手动路径（经典小工具）：\n回到桌面 → 双指捏合（两指向中间聚拢）→ 点底部「桌面卡片」→ 一路滑到最底部 → 点「经典小工具」（部分版本叫「窗口小工具」）→ 找到「作业」并拖到桌面空白处。\n\n2. 让“一键放置”生效：\n点下方「打开系统设置」→ 权限 → 开启「创建桌面快捷方式」，再回来点一键放置按钮。\n\n3. 列表里还是看不到？\n检查桌面是否开启了“锁定布局”、当前桌面是否有空白格；刚装完 App 时锁屏再解锁或重启手机可刷新荣耀桌面缓存。",
+        "1. 最穩的手動路徑（經典小工具）：\n回到桌面 → 雙指捏合（兩指向中間聚攏）→ 點底部「桌面卡片」→ 一路滑到最底部 → 點「經典小工具」（部分版本叫「視窗小工具」）→ 找到「功課」並拖到桌面空白處。\n\n2. 讓「一鍵放置」生效：\n點下方「開啟系統設定」→ 權限 → 開啟「建立桌面捷徑」，再回來點一鍵放置按鈕。\n\n3. 列表裡還是看不到？\n檢查桌面是否開啟了「鎖定版面」、目前桌面是否有空白格；剛裝完 App 時鎖屏再解鎖或重開機可重新整理榮耀桌面快取。",
+        "1. Most reliable manual path (Classic widgets):\nGo to your home screen → pinch two fingers together → tap \"Home screen cards\" → scroll all the way down → tap \"Classic widgets\" → find \"Homework\" and drag it onto an empty spot.\n\n2. Make the one-tap buttons work:\nTap \"Open system settings\" below → Permissions → turn on \"Create home screen shortcuts\", then come back and tap the button again.\n\n3. Still missing from the list?\nCheck that home screen layout isn't locked and there is empty space. Locking/unlocking or rebooting after installing refreshes Honor's launcher cache.",
+    )
+    val gotIt get() = t("知道了", "知道了", "Got it")
+    val widgetPinnedToast get() = t("已添加到桌面", "已新增到桌面", "Added to home screen")
     val loginNoReturnHelp get() = t(
         "登录页很慢？学校登录要经过美国的 Duo，手机不开 VPN 可能要等很久，开了再点上面的按钮会快很多。30 分钟内哪个页面登录完都算。登录完没跳回来，也再点一次上面的按钮。还不行就用下面的手动粘贴。",
+        "登入頁很慢？學校登入要經過美國的 Duo，手機不開 VPN 可能要等很久，開了再點上面的按鈕會快很多。30 分鐘內哪個頁面登入完都算。登入完沒跳回來，也再點一次上面的按鈕。還不行就用下面的手動貼上。",
         "Sign-in page slow? School sign-in goes through Duo in the US; without a VPN it can take a long time, so turn one on and tap the button above again. Finishing in any tab within 30 minutes counts. Signed in but not back here? Tap the button again too. If not, paste a token below.",
     )
-    val backgroundHeading get() = t("让小组件按时刷新", "Keep the widget refreshing")
+    val backgroundHeading get() = t("让小组件按时刷新", "讓小工具按時重新整理", "Keep the widget refreshing")
     val backgroundHelp get() = t(
         "荣耀手机会关掉后台的 app。打开下面的页面，把“自启动”和“后台活动”都允许，电池优化选“不允许”。",
+        "榮耀手機會關閉背景的 app。開啟下面的頁面，把「自動啟動」和「背景活動」都允許，電池最佳化選「不允許」。",
         "Honor phones close apps in the background. On the page below, allow auto-launch and background activity, and turn battery optimization off.",
     )
-    val openSystemSettings get() = t("打开系统设置", "Open system settings")
-    val tokenLogHeading get() = t("令牌记录", "Token log")
+    val openSystemSettings get() = t("打开系统设置", "開啟系統設定", "Open system settings")
+    val tokenLogHeading get() = t("令牌记录", "權杖記錄", "Token log")
     fun tokenLog(setAt: String, lastOkAt: String, invalidAt: String?) = t(
         "开始使用 $setAt　最近成功 $lastOkAt　失效 ${invalidAt ?: "未失效"}",
+        "開始使用 $setAt　最近成功 $lastOkAt　失效 ${invalidAt ?: "未失效"}",
         "First used $setAt · Last success $lastOkAt · Expired ${invalidAt ?: "not yet"}",
     )
-    val developerHeading get() = t("开发用", "Developer")
-    val useDemoData get() = t("用演示数据", "Use demo data")
+    val developerHeading get() = t("开发用", "開發用", "Developer")
+    val useDemoData get() = t("用演示数据", "使用示範資料", "Use demo data")
 
     // messages on the list and settings pages
-    val tokenInvalidMessage get() = t("令牌失效了，请重新登录", "Token expired. Please sign in again")
-    val staleMessage get() = t("这次没连上 Moodle，显示的是上次的数据", "Couldn't reach Moodle. Showing the last data")
-    val loginUsed get() = t("这个登录链接已经用过了，需要的话请重新点“用学校账号登录”", "This sign-in link was already used. Tap \"Sign in with school account\" again if needed")
-    val loginExpired get() = t("登录超过 30 分钟了，请重新点“用学校账号登录”", "Sign-in took more than 30 minutes. Tap \"Sign in with school account\" again")
-    val loginWrongFlow get() = t("这个登录链接不是这台手机发起的，已忽略", "This sign-in link didn't start on this phone, so it was ignored")
-    val loginInvalid get() = t("学校返回的登录信息看不懂，可以改用手动粘贴令牌", "The school's sign-in reply couldn't be read. You can paste a token instead")
-    val loginStarted get() = t("在浏览器里登录学校账号，完成后选“打开作业”", "Sign in to your school account in the browser, then choose to open Homework")
-    val tokenEmpty get() = t("令牌是空的", "The token is empty")
-    val savedLoading get() = t("已保存，正在读取…", "Saved. Loading…")
-    val keywordsSaved get() = t("考试关键词已保存，下次刷新生效", "Exam keywords saved. They apply from the next refresh")
+    val tokenInvalidMessage get() = t("令牌失效了，请重新登录", "權杖已失效，請重新登入", "Token expired. Please sign in again")
+    val staleMessage get() = t("这次没连上 Moodle，显示的是上次的数据", "這次沒連上 Moodle，顯示的是上次的資料", "Couldn't reach Moodle. Showing the last data")
+    val loginUsed get() = t("这个登录链接已经用过了，需要的话请重新点“用学校账号登录”", "這個登入連結已經用過了，需要的話請重新點「用學校帳號登入」", "This sign-in link was already used. Tap \"Sign in with school account\" again if needed")
+    val loginExpired get() = t("登录超过 30 分钟了，请重新点“用学校账号登录”", "登入超過 30 分鐘了，請重新點「用學校帳號登入」", "Sign-in took more than 30 minutes. Tap \"Sign in with school account\" again")
+    val loginWrongFlow get() = t("这个登录链接不是这台手机发起的，已忽略", "這個登入連結不是這支手機發起的，已忽略", "This sign-in link didn't start on this phone, so it was ignored")
+    val loginInvalid get() = t("学校返回的登录信息看不懂，可以改用手动粘贴令牌", "學校回傳的登入資訊無法辨識，可以改用手動貼上權杖", "The school's sign-in reply couldn't be read. You can paste a token instead")
+    val loginStarted get() = t("在浏览器里登录学校账号，完成后选“打开作业”", "在瀏覽器裡登入學校帳號，完成後選「開啟功課」", "Sign in to your school account in the browser, then choose to open Homework")
+    val tokenEmpty get() = t("令牌是空的", "權杖是空的", "The token is empty")
+    val savedLoading get() = t("已保存，正在读取…", "已儲存，正在讀取…", "Saved. Loading…")
+    val keywordsSaved get() = t("考试关键词已保存，下次刷新生效", "考試關鍵字已儲存，下次重新整理生效", "Exam keywords saved. They apply from the next refresh")
 
     // widgets
-    val widgetTitle get() = t("作业", "Homework")
-    val toHandIn get() = t("项没交", "to hand in")
-    val refresh get() = t("刷新", "Refresh")
-    val widgetNoToken get() = t("先在 app 里连接 Moodle", "Connect Moodle in the app first")
-    val widgetTokenInvalid get() = t("令牌失效，点这里重新登录", "Token expired. Tap to sign in again")
-    val widgetTokenInvalidShort get() = t("令牌失效\n点这里重新登录", "Token expired\nTap to sign in")
-    val widgetAllDone get() = t("都交完了", "All handed in")
-    val dueNext get() = t("最近截止", "Due next")
-    fun moreLeft(n: Int) = t("还有 $n 项没交", "$n more to hand in")
-    val onlyThisOne get() = t("只剩这一项", "Only this one left")
+    val widgetTitle get() = t("作业", "功課", "Homework")
+    val toHandIn get() = t("项没交", "項未交", "to hand in")
+    val refresh get() = t("刷新", "重新整理", "Refresh")
+    val widgetNoToken get() = t("先在 app 里连接 Moodle", "先在 app 裡連接 Moodle", "Connect Moodle in the app first")
+    val widgetTokenInvalid get() = t("令牌失效，点这里重新登录", "權杖失效，點這裡重新登入", "Token expired. Tap to sign in again")
+    val widgetTokenInvalidShort get() = t("令牌失效\n点这里重新登录", "權杖失效\n點這裡重新登入", "Token expired\nTap to sign in")
+    val widgetAllDone get() = t("都交完了", "全交完了", "All handed in")
+    val dueNext get() = t("最近截止", "最近截止", "Due next")
+    fun moreLeft(n: Int) = t("还有 $n 项没交", "還有 $n 項未交", "$n more to hand in")
+    val onlyThisOne get() = t("只剩这一项", "只剩這一項", "Only this one left")
+    val examsHeading get() = t("近期考试", "近期考試", "Next exam")
+    val noExams get() = t("近期无考试", "近期無考試", "No upcoming exams")
+    fun moreExams(n: Int) = t("还有 $n 场考试", "還有 $n 場考試", "$n more exams")
+    fun summaryBreakdown(exams: Int, others: Int) = when {
+        exams > 0 && others > 0 -> t("$exams 场考试 · $others 项作业", "$exams 場考試 · $others 項功課", "$exams exam · $others other")
+        exams > 0 -> t("$exams 场考试", "$exams 場考試", "$exams exam")
+        else -> t("$others 项作业", "$others 項功課", "$others tasks")
+    }
 
     companion object {
-        val CHINESE = Strings(true)
-        val ENGLISH = Strings(false)
+        val CHINESE = Strings(Lang.ZH_HANS)
+        val TRADITIONAL = Strings(Lang.ZH_HANT)
+        val ENGLISH = Strings(Lang.EN)
 
-        /** BCP 47 tag of the phone's language, e.g. "zh-Hant-HK" or "en-US". */
-        fun forLanguage(tag: String?): Strings = if (tag != null && tag.startsWith("zh", ignoreCase = true)) CHINESE else ENGLISH
+        /** BCP 47 tag, e.g. "zh-Hans", "zh-Hant-HK", "zh-TW", "en-US". */
+        fun forLanguage(tag: String?): Strings {
+            if (tag == null) return ENGLISH
+            val lower = tag.lowercase()
+            if (!lower.startsWith("zh")) return ENGLISH
+            if ("hant" in lower || "-tw" in lower || "-hk" in lower || "-mo" in lower || "_tw" in lower || "_hk" in lower || "_mo" in lower) {
+                return TRADITIONAL
+            }
+            return CHINESE
+        }
     }
 }

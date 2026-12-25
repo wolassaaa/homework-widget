@@ -45,4 +45,15 @@ class ClassifyTest {
         assertEquals("unknown", Classify.quizStatus(j("{}")))
         assertEquals("unknown", Classify.quizStatus(null))
     }
+
+    @Test
+    fun gradeCategoryDrivesClassificationAndWeightFormatting() {
+        assertEquals("exam", Classify.kind("assign", "Assessment 1", gradeCategory = "Examinations"))
+        assertEquals("quiz", Classify.kind("assign", "Week 3 Check", gradeCategory = "Online Quizzes"))
+        assertEquals("assignment", Classify.kind("assign", "Lab 2", gradeCategory = "Assignments"))
+        assertEquals("20%", Present.formatWeight(20.0))
+        assertEquals("12.5%", Present.formatWeight(12.5))
+        assertEquals(null, Present.formatWeight(0.0))
+        assertEquals(null, Present.formatWeight(null))
+    }
 }

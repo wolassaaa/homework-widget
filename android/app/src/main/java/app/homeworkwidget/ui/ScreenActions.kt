@@ -14,8 +14,9 @@ interface ScreenActions {
     fun saveKeywords(text: String)
     fun setDemo(on: Boolean)
     fun openAppSettings()
-    /** Asks the launcher to place a widget: "list" (4×2) or "next" (2×2). */
+    /** Asks the launcher to place a widget: "list" (4×2), "next" (2×2), "strip" (4×1), "large" (4×4), or "exams" (2×2). */
     fun addWidget(kind: String)
+    fun setLanguage(language: String) = Unit
     fun openWidgetGuide()
     fun dismissWidgetGuide()
     fun setSearch(query: String)

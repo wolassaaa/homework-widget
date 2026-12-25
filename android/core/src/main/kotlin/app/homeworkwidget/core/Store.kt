@@ -26,6 +26,8 @@ data class Settings(
     val remindersEnabled: Boolean = true,
     /** Hours before deadline to remind. */
     val reminderHours: List<Int> = listOf(24, 6, 1),
+    /** In-app language override: "system" | "zh-Hans" | "zh-Hant" | "en". */
+    val language: String = "system",
 )
 
 /** What the last refresh found: "no_token" | "ok" | "token_invalid" | "stale". Widgets read this, not the network. */

@@ -191,5 +191,98 @@
     "attempts": []
    }
   }
+ },
+ "gradereport_user_get_grade_items": {
+  "byParam": "courseid",
+  "values": {
+   "5": {
+    "usergrades": [
+     {
+      "courseid": 5,
+      "userid": 42,
+      "gradeitems": [
+       {
+        "id": 5001,
+        "itemtype": "category",
+        "iteminstance": 50,
+        "itemname": "Assignments"
+       },
+       {
+        "id": 5011,
+        "itemtype": "mod",
+        "itemmodule": "assign",
+        "iteminstance": 1001,
+        "cmid": 101,
+        "categoryid": 50,
+        "weightraw": 10.0,
+        "weightformatted": "10.00 %"
+       },
+       {
+        "id": 5012,
+        "itemtype": "mod",
+        "itemmodule": "assign",
+        "iteminstance": 1002,
+        "cmid": 102,
+        "categoryid": 50,
+        "weightraw": 15.0,
+        "weightformatted": "15.00 %"
+       }
+      ]
+     }
+    ]
+   },
+   "9": {
+    "usergrades": [
+     {
+      "courseid": 9,
+      "userid": 42,
+      "gradeitems": [
+       {
+        "id": 9001,
+        "itemtype": "category",
+        "iteminstance": 90,
+        "itemname": "Examinations"
+       },
+       {
+        "id": 9002,
+        "itemtype": "category",
+        "iteminstance": 91,
+        "itemname": "Coursework"
+       },
+       {
+        "id": 9011,
+        "itemtype": "mod",
+        "itemmodule": "quiz",
+        "iteminstance": 2001,
+        "cmid": 201,
+        "categoryid": 90,
+        "weightraw": 30.0,
+        "weightformatted": "30.00 %"
+       },
+       {
+        "id": 9012,
+        "itemtype": "mod",
+        "itemmodule": "workshop",
+        "iteminstance": 3002,
+        "cmid": 302,
+        "categoryid": 91,
+        "weightraw": 5.0,
+        "weightformatted": "5.00 %"
+       },
+       {
+        "id": 9013,
+        "itemtype": "mod",
+        "itemmodule": "turnitintooltwo",
+        "iteminstance": 3001,
+        "cmid": 301,
+        "categoryid": 91,
+        "weightraw": 10.0,
+        "weightformatted": "10.00 %"
+       }
+      ]
+     }
+    ]
+   }
+  }
  }
 }
