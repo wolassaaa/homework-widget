@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
@@ -17,8 +19,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
@@ -26,12 +37,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import app.homeworkwidget.BuildConfig
+import app.homeworkwidget.R
 import app.homeworkwidget.core.Strings
 import app.homeworkwidget.core.Item
 import app.homeworkwidget.core.Links
 import app.homeworkwidget.core.ListFilter
 import app.homeworkwidget.core.MOODLE_SITE
 import app.homeworkwidget.core.LoginResult
+import app.homeworkwidget.core.PermissionReport
 import app.homeworkwidget.core.SchoolLoginFlow
 import app.homeworkwidget.core.SchoolLoginSession
 import app.homeworkwidget.core.Settings
@@ -75,6 +88,9 @@ data class UiState(
     val selectedItem: Item? = null,
     val notificationsAllowed: Boolean = false,
     val ignoringBatteryOptimizations: Boolean = false,
+    val checkingPermissions: Boolean = false,
+    val permissionReport: PermissionReport? = null,
+    val permissionError: String? = null,
     /** Fixed when the data is read, so every countdown on the page uses the same moment. */
     val now: Long = 0,
     /** Words in the phone's language. */
@@ -109,11 +125,49 @@ class MainActivity : ComponentActivity() {
         if (ui.hasToken) refresh()
         setContent {
             val dark = isSystemInDarkTheme()
+            val s = ui.text
             MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme) {
-                when (screen) {
-                    SCREEN_SETTINGS -> SettingsScreen(ui, Actions())
-                    SCREEN_ANALYTICS -> AnalyticsScreen(ui, Actions())
-                    else -> ListScreen(ui, Actions())
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    bottomBar = {
+                        NavigationBar {
+                            NavigationBarItem(
+                                selected = screen == SCREEN_LIST,
+                                onClick = { screen = SCREEN_LIST; reload(null) },
+                                icon = { Icon(painterResource(R.drawable.ic_nav_tasks), contentDescription = s.navTasks) },
+                                label = { Text(s.navTasks) },
+                            )
+                            if (ui.hasToken && ui.settings.showGrades) {
+                                NavigationBarItem(
+                                    selected = screen == SCREEN_ANALYTICS,
+                                    onClick = { screen = SCREEN_ANALYTICS; reload(null) },
+                                    icon = { Icon(painterResource(R.drawable.ic_nav_grades), contentDescription = s.navGrades) },
+                                    label = { Text(s.navGrades) },
+                                )
+                            }
+                            NavigationBarItem(
+                                selected = screen == SCREEN_WIDGETS,
+                                onClick = { screen = SCREEN_WIDGETS; reload(null) },
+                                icon = { Icon(painterResource(R.drawable.ic_nav_widgets), contentDescription = s.navWidgets) },
+                                label = { Text(s.navWidgets) },
+                            )
+                            NavigationBarItem(
+                                selected = screen == SCREEN_SETTINGS,
+                                onClick = { screen = SCREEN_SETTINGS; reload(null) },
+                                icon = { Icon(painterResource(R.drawable.ic_nav_settings), contentDescription = s.navSettings) },
+                                label = { Text(s.navSettings) },
+                            )
+                        }
+                    },
+                ) { innerPadding ->
+                    Box(Modifier.padding(innerPadding)) {
+                        when (screen) {
+                            SCREEN_SETTINGS -> SettingsScreen(ui, Actions())
+                            SCREEN_ANALYTICS -> AnalyticsScreen(ui, Actions())
+                            SCREEN_WIDGETS -> WidgetsGalleryScreen(ui, Actions())
+                            else -> ListScreen(ui, Actions())
+                        }
+                    }
                 }
             }
         }
@@ -199,6 +253,7 @@ class MainActivity : ComponentActivity() {
         override fun openSettings() { screen = SCREEN_SETTINGS; reload(null) }
         override fun openList() { screen = SCREEN_LIST; reload(null) }
         override fun openAnalytics() { screen = SCREEN_ANALYTICS; reload(null) }
+        override fun openWidgets() { screen = SCREEN_WIDGETS; reload(null) }
         override fun refresh() = this@MainActivity.refresh()
 
         override fun open(url: String) {
@@ -294,6 +349,29 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
         }
 
+        override fun inspectPermissions() {
+            if (ui.checkingPermissions) return
+            ui = ui.copy(checkingPermissions = true, permissionError = null)
+            lifecycleScope.launch {
+                val res = AppGraph.inspectPermissions(this@MainActivity)
+                ui = res.fold(
+                    onSuccess = { ui.copy(checkingPermissions = false, permissionReport = it, permissionError = null) },
+                    onFailure = { ui.copy(checkingPermissions = false, permissionError = it.message ?: "Failed") },
+                )
+            }
+        }
+
+        override fun dismissPermissions() {
+            ui = ui.copy(permissionReport = null)
+        }
+
+        override fun copyPermissionsSummary() {
+            val report = ui.permissionReport ?: return
+            val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("Moodle Permissions", report.toSummaryText()))
+            Toast.makeText(this@MainActivity, strings().permCopiedToast, Toast.LENGTH_SHORT).show()
+        }
+
         override fun openWidgetGuide() { ui = ui.copy(showWidgetGuide = true) }
         override fun dismissWidgetGuide() { ui = ui.copy(showWidgetGuide = false) }
         override fun setSearch(query: String) { ui = ui.copy(searchQuery = query) }
@@ -374,6 +452,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_ITEM_ID = "item_id"
         const val SCREEN_LIST = "list"
         const val SCREEN_ANALYTICS = "analytics"
+        const val SCREEN_WIDGETS = "widgets"
         const val SCREEN_SETTINGS = "settings"
 
         private val lightScheme = lightColorScheme(

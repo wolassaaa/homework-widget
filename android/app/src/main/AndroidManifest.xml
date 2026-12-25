@@ -32,30 +32,6 @@
         </activity>
 
         <receiver
-            android:name=".widget.HomeworkWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_list_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/homework_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.NextDueWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_next_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/next_due_widget_info" />
-        </receiver>
-
-        <receiver
             android:name=".widget.StripWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_strip_name">
@@ -77,30 +53,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/large_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.ExamsWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_exams_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/exams_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.MiniCountdownWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_mini_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/mini_countdown_widget_info" />
         </receiver>
 
         <receiver

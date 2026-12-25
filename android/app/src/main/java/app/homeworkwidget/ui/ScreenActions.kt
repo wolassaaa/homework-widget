@@ -8,6 +8,7 @@ interface ScreenActions {
     fun openSettings()
     fun openList()
     fun openAnalytics() = Unit
+    fun openWidgets() = Unit
     fun refresh()
     fun open(url: String)
     fun schoolLogin()
@@ -21,6 +22,9 @@ interface ScreenActions {
     fun setGpaScale(scale: String) = Unit
     fun setShowGrades(on: Boolean) = Unit
     fun toggleHideGradeCourse(course: String) = Unit
+    fun inspectPermissions() = Unit
+    fun dismissPermissions() = Unit
+    fun copyPermissionsSummary() = Unit
     fun openWidgetGuide()
     fun dismissWidgetGuide()
     fun setSearch(query: String)

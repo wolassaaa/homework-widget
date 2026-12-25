@@ -139,7 +139,7 @@ class Strings private constructor(private val lang: Lang) {
         "Names or grade categories containing these words count as exams (purple). Separate with commas.",
     )
     val saveKeywords get() = t("保存关键词", "儲存關鍵字", "Save keywords")
-    val widgetHeading get() = t("放到桌面（9 种 Material 风格）", "放到桌面（9 種 Material 風格）", "Home screen widgets (9 Material styles)")
+    val widgetHeading get() = t("桌面小组件（5 款精选 Material 风格）", "桌面小工具（5 款精選 Material 風格）", "Home widgets (5 Material styles)")
     val widgetHelp get() = t(
         "点下面的按钮，系统会弹出放置窗口。如果没有弹出：双指在桌面上捏合 → 桌面卡片 → 底部“经典小工具” → 作业。",
         "點下面的按鈕，系統會彈出放置視窗。如果沒有彈出：雙指在桌面上捏合 → 桌面卡片 → 底部「經典小工具」→ 功課。",
@@ -257,6 +257,47 @@ class Strings private constructor(private val lang: Lang) {
     val gradesHiddenWidget get() = t("成绩与 GPA 已隐藏 · 点此在设置中开启", "成績與 GPA 已隱藏 · 點此在設定中開啟", "Grades hidden · Tap to enable in Settings")
     val hideCourseAction get() = t("隐藏", "隱藏", "Hide")
     val hiddenCoursesHeading get() = t("已隐藏课程（不计入 GPA，点击恢复）", "已隱藏課程（不計入 GPA，點擊恢復）", "Hidden courses (excluded from GPA, tap to restore)")
+    val navTasks get() = t("待办", "待辦", "Tasks")
+    val navGrades get() = t("成绩", "成績", "Grades")
+    val navWidgets get() = t("小组件", "小工具", "Widgets")
+    val navSettings get() = t("设置", "設定", "Settings")
+    val widgetsPageTitle get() = t("桌面小组件", "桌面小工具", "Widgets")
+    val widgetDescStrip get() = t("单行紧迫色条 + 未交数 + 倒计时胶囊，最省桌面空间", "單行緊迫色條 + 未交數 + 倒數膠囊，最省桌面空間", "Compact 1-row bar with urgency stripe and countdown")
+    val widgetDescSplit get() = t("左最急作业 + 右最近考试，双卡并排一眼兼顾", "左最急功課 + 右最近考試，雙卡並排一眼兼顧", "Side-by-side cards for nearest task and next exam")
+    val widgetDescTimeline get() = t("Google 日历风格日期牌，按天排程一目了然", "Google 日曆風格日期牌，按天排程一目了然", "Calendar-style date chips sorted by deadline")
+    val widgetDescLarge get() = t("双 KPI 统计仪表盘 + 完整任务列表，适合主屏大卡", "雙 KPI 統計儀表板 + 完整任務清單，適合主屏大卡", "Full dashboard with KPI cards and scrollable task list")
+    val widgetDescGrade get() = t("平滑成绩走势折线 + HKBU 4.0 预估 GPA（支持隐私隐藏）", "平滑成績走勢折線 + HKBU 4.0 預估 GPA（支援隱私隱藏）", "Grade trend line chart & estimated GPA (privacy-aware)")
+    fun weightEarnedLost(earned: String, lost: String, rem: Int) = t(
+        "已到手 $earned 分 · 已丢 $lost 分 · 未评 $rem%",
+        "已到手 $earned 分 · 已丟 $lost 分 · 未評 $rem%",
+        "Earned $earned · Lost $lost · Left $rem%",
+    )
+    fun needForA(targetPct: Int, needed: Int) = when {
+        needed <= 0 -> t("已提前锁定 A（≥$targetPct 分）", "已提前鎖定 A（≥$targetPct 分）", "A (≥$targetPct%) already locked in")
+        needed > 100 -> t("按当前权重剩余项拿满也难到 $targetPct 分", "按目前權重剩餘項拿滿也難到 $targetPct 分", "A (≥$targetPct%) unreachable with remaining weight")
+        else -> t("拿 A（$targetPct 分）剩余项均分需 ≥ $needed%", "拿 A（$targetPct 分）剩餘項均分需 ≥ $needed%", "Need ≥ $needed% on remaining weight for A ($targetPct%)")
+    }
+    val itemImpactHigh get() = t("提分", "提分", "Boost")
+    val itemImpactLow get() = t("丢分", "丟分", "Drag")
+    val itemUngraded get() = t("未出分", "未出分", "Pending")
+    val permHeading get() = t("Moodle Key 只读权限自检", "Moodle Key 唯讀權限自檢", "Moodle Key permissions")
+    val permHelp get() = t(
+        "只读查询学校服务器对当前 Key 开放了哪些 Web Service 接口，方便确认还能扩展哪些只读数据（绝不上传令牌）。",
+        "唯讀查詢學校伺服器對目前 Key 開放了哪些 Web Service 介面，方便確認還能擴充哪些唯讀資料（絕不上傳權杖）。",
+        "Read-only check of which Web Service functions your school server enables for this key (never uploads your token).",
+    )
+    val permCheckButton get() = t("查看此 Key 的只读权限清单", "查看此 Key 的唯讀權限清單", "Inspect read-only permissions")
+    val permChecking get() = t("正在查询学校服务器权限…", "正在查詢學校伺服器權限…", "Checking server permissions…")
+    val permCopyButton get() = t("复制权限摘要", "複製權限摘要", "Copy summary")
+    val permCopiedToast get() = t("已复制权限清单（不含令牌）", "已複製權限清單（不含權杖）", "Copied permission summary (no token)")
+    fun permSummaryLine(total: Int, ro: Int) = t("共开放 $total 个接口 · 其中纯读取 $ro 个", "共開放 $total 個介面 · 其中純讀取 $ro 個", "$total functions total · $ro read-only")
+    fun permGroupName(id: String) = when (id) {
+        "grades" -> t("成绩与绩点", "成績與績點", "Grades & GPA")
+        "assessments" -> t("作业与考试", "功課與考試", "Assignments & Quizzes")
+        "courses" -> t("课程与完成度", "課程與完成度", "Courses & Completion")
+        "notices" -> t("日历与公告通知", "日曆與公告通知", "Calendar & Notices")
+        else -> t("其他只读接口", "其他唯讀介面", "Other read-only")
+    }
     val noExams get() = t("近期无考试", "近期無考試", "No upcoming exams")
     fun moreExams(n: Int) = t("还有 $n 场考试", "還有 $n 場考試", "$n more exams")
     fun summaryBreakdown(exams: Int, others: Int) = when {

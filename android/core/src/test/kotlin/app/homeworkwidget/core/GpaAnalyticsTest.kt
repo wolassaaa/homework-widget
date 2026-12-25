@@ -58,4 +58,30 @@ class GpaAnalyticsTest {
         assertTrue(series[2].hasExam)
         assertEquals(30.0, series[2].weightSum, 0.01)
     }
+
+    @Test
+    fun courseWeightImpactAndMoodlePermissionsParsingWork() {
+        val records = listOf(
+            GradeRecord("g1", "COMP3015", "DB", "Quiz 1", "Quizzes", 80.0, 100.0, 20.0, 1000L),
+            GradeRecord("g2", "COMP3015", "DB", "Lab 1", "Assignments", 90.0, 100.0, 20.0, 2000L),
+            GradeRecord("g3", "COMP3015", "DB", "Final", "Examinations", null, 100.0, 60.0, null),
+        )
+        val summary = GpaAnalytics.summarize(records, GpaScale.HKBU_85)
+        val comp = summary.courses.single()
+        // Earned = 20*0.8 + 20*0.9 = 34.0; Lost = 40.0 - 34.0 = 6.0; Needed for 85 on remaining 60% = (85-34)/60*100 = 85.0
+        assertEquals(34.0, comp.earnedPoints, 0.01)
+        assertEquals(6.0, comp.lostPoints, 0.01)
+        assertEquals(85.0, comp.neededForAPercent!!, 0.01)
+        assertEquals("Lab 1", comp.impacts.first().record.title)
+
+        val json = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"sitename":"HKBU","functions":[{"name":"gradereport_user_get_grade_items"},{"name":"gradereport_overview_get_course_grades"},{"name":"mod_assign_save_submission"}]}""",
+        )
+        val perm = MoodlePermissions.parse(json)
+        assertEquals(3, perm.totalFunctions)
+        assertEquals(2, perm.readOnlyTotal)
+        val gradesGroup = perm.groups.first { it.id == "grades" }
+        assertEquals(2, gradesGroup.readOnlyFunctions.size)
+        assertEquals(listOf("gradereport_user_get_grade_items"), gradesGroup.usedByApp)
+    }
 }

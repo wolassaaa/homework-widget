@@ -82,10 +82,9 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
         Column(
             Modifier
                 .fillMaxSize()
-                .safeDrawingPadding()
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Top bar
+            // Top bar (bottom NavigationBar handles tab switching)
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -100,8 +99,6 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 TextButton(onClick = { actions.setShowGrades(false) }) { Text(s.hideCourseAction, fontSize = 14.sp) }
-                TextButton(onClick = actions::openList) { Text(s.appName, fontSize = 15.sp) }
-                TextButton(onClick = actions::openSettings) { Text(s.settings, fontSize = 15.sp) }
             }
 
             // 1. Estimated GPA Hero Card
@@ -254,7 +251,7 @@ fun AnalyticsScreen(ui: UiState, actions: ScreenActions) {
                 AnalyticsCard(title = s.courseGpaHeading) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         for (course in summary.courses) {
-                            CourseGpaRow(course, s, dark, onHide = { actions.toggleHideGradeCourse(course.course) })
+                            CourseGpaRow(course, scale.aThreshold.roundToInt(), s, dark, onHide = { actions.toggleHideGradeCourse(course.course) })
                         }
                         if (ui.settings.hiddenGradeCourses.isNotEmpty()) {
                             Text(
@@ -316,8 +313,11 @@ private fun AnalyticsCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CourseGpaRow(course: CourseGpaEstimate, s: Strings, dark: Boolean, onHide: () -> Unit) {
+private fun CourseGpaRow(course: CourseGpaEstimate, aTargetPct: Int, s: Strings, dark: Boolean, onHide: () -> Unit) {
     val tileBg = if (dark) Palette.TileDark else Palette.TileLight
+    val earnedColor = if (dark) Color(0xFF81C995) else Color(0xFF137333)
+    val lostColor = if (dark) Color(0xFFF28B82) else Color(0xFFC5221F)
+    val remColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val pillColors = when {
         course.letter == "—" -> if (dark) Color(0xFF2B303A) to Palette.MutedDark else Color(0xFFE8ECF2) to Palette.MutedLight
         course.letter.startsWith("A") -> if (dark) Color(0xFF173624) to Color(0xFF81C995) else Color(0xFFE6F4EA) to Color(0xFF137333)
@@ -340,8 +340,12 @@ private fun CourseGpaRow(course: CourseGpaEstimate, s: Strings, dark: Boolean, o
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    s.courseWeightMeta(course.gradedWeightPercent.roundToInt(), course.remainingWeightPercent.roundToInt()),
-                    fontSize = 12.sp,
+                    s.weightEarnedLost(
+                        String.format(java.util.Locale.US, "%.1f", course.earnedPoints),
+                        String.format(java.util.Locale.US, "%.1f", course.lostPoints),
+                        course.remainingWeightPercent.roundToInt(),
+                    ),
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -351,11 +355,11 @@ private fun CourseGpaRow(course: CourseGpaEstimate, s: Strings, dark: Boolean, o
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Box(
                 Modifier
                     .background(pillColors.first, RoundedCornerShape(99.dp))
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
             ) {
                 Text(
                     "${course.letter} · ${GpaAnalytics.formatGpa(course.gpa)}",
@@ -368,35 +372,84 @@ private fun CourseGpaRow(course: CourseGpaEstimate, s: Strings, dark: Boolean, o
                 Text(s.hideCourseAction, fontSize = 12.sp)
             }
         }
-        Spacer(Modifier.height(8.dp))
-        LinearProgressIndicator(
-            progress = { ((course.gradedWeightPercent) / 100.0).toFloat().coerceIn(0f, 1f) },
-            modifier = Modifier
+        Spacer(Modifier.height(6.dp))
+        // 3-segment stacked weight bar: green (earned) + red (lost) + gray (remaining)
+        Row(
+            Modifier
                 .fillMaxWidth()
-                .height(6.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
-        )
-        val gradedItems = course.records.filter { it.percent != null }
-        if (gradedItems.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            for (rec in gradedItems) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+                .height(8.dp)
+                .background(remColor, RoundedCornerShape(99.dp)),
+        ) {
+            val earnedW = (course.earnedPoints / 100.0).toFloat().coerceIn(0f, 1f)
+            val lostW = (course.lostPoints / 100.0).toFloat().coerceIn(0f, (1f - earnedW).coerceAtLeast(0f))
+            val remW = (1f - earnedW - lostW).coerceAtLeast(0f)
+            if (earnedW > 0.005f) {
+                Box(Modifier.weight(earnedW).height(8.dp).background(earnedColor, RoundedCornerShape(topStart = 99.dp, bottomStart = 99.dp)))
+            }
+            if (lostW > 0.005f) {
+                Box(Modifier.weight(lostW).height(8.dp).background(lostColor))
+            }
+            if (remW > 0.005f) {
+                Spacer(Modifier.weight(remW))
+            }
+        }
+        course.neededForAPercent?.let { needed ->
+            Spacer(Modifier.height(5.dp))
+            Text(
+                s.needForA(aTargetPct, needed.roundToInt()),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (needed <= 85.0) earnedColor else if (needed <= 100.0) MaterialTheme.colorScheme.primary else lostColor,
+            )
+        }
+        if (course.impacts.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            for (imp in course.impacts) {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        rec.title,
+                        imp.record.title,
                         Modifier.weight(1f),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val w = Present.formatWeight(rec.weightPercent)?.let { " ($it)" } ?: ""
-                    Text(
-                        "${rec.percent!!.roundToInt()}%$w",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    val pct = imp.percent
+                    if (pct != null) {
+                        val delta = imp.deltaFromCourseAvg ?: 0.0
+                        val badgeColor = when {
+                            delta >= 2.0 -> earnedColor
+                            delta <= -2.0 -> lostColor
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        val tag = when {
+                            delta >= 2.0 -> "↑${s.itemImpactHigh}"
+                            delta <= -2.0 -> "↓${s.itemImpactLow}"
+                            else -> ""
+                        }
+                        if (tag.isNotEmpty()) {
+                            Text(tag, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = badgeColor)
+                            Spacer(Modifier.width(5.dp))
+                        }
+                        val w = Present.formatWeight(imp.record.weightPercent)?.let { " · $it" } ?: ""
+                        val lostStr = if (imp.lostPoints >= 0.5) " (-${String.format(java.util.Locale.US, "%.1f", imp.lostPoints)})" else ""
+                        Text(
+                            "${pct.roundToInt()}%$w$lostStr",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    } else {
+                        val w = Present.formatWeight(imp.record.weightPercent)?.let { "$it · " } ?: ""
+                        Text(
+                            "$w${s.itemUngraded}",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

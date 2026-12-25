@@ -1,7 +1,22 @@
 {
  "core_webservice_get_site_info": {
   "userid": 42,
-  "sitename": "BU"
+  "sitename": "BU",
+  "functions": [
+   {"name": "core_webservice_get_site_info"},
+   {"name": "core_enrol_get_users_courses"},
+   {"name": "core_course_get_contents"},
+   {"name": "core_completion_get_activities_completion_status"},
+   {"name": "core_calendar_get_action_events_by_timesort"},
+   {"name": "mod_assign_get_assignments"},
+   {"name": "mod_assign_get_submission_status"},
+   {"name": "mod_quiz_get_quizzes_by_courses"},
+   {"name": "mod_quiz_get_user_attempts"},
+   {"name": "gradereport_user_get_grade_items"},
+   {"name": "gradereport_overview_get_course_grades"},
+   {"name": "mod_forum_get_forum_discussions"},
+   {"name": "message_popup_get_popup_notifications"}
+  ]
  },
  "core_enrol_get_users_courses": [
   {

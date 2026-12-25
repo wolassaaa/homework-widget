@@ -65,7 +65,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 private fun Page(content: @Composable () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(Modifier.safeDrawingPadding()) { content() }
+        Box(Modifier.fillMaxSize()) { content() }
     }
 }
 
@@ -102,10 +102,8 @@ fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
     Column(Modifier.fillMaxSize()) {
         Header(
             title = s.appName,
-            action = s.settings,
-            onAction = actions::openSettings,
-            secondaryAction = if (ui.hasToken && ui.settings.showGrades) s.gradesShort else null,
-            onSecondaryAction = actions::openAnalytics,
+            action = "",
+            onAction = {},
         )
         val fetched = ui.snapshot?.fetchedAt?.let {
             s.fetchedAt(Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M/d HH:mm")))
@@ -354,7 +352,7 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
     var keywords by remember(ui.settings.keywords) { mutableStateOf(ui.settings.keywords.joinToString(", ")) }
     val s = ui.text
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Header(s.settings, if (ui.hasToken) s.done else "", if (ui.hasToken) actions::openList else ({}))
+        Header(s.settings, "", {})
         Note(ui.message)
         Section(s.languageHeading) {
             Row(
@@ -396,25 +394,20 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { actions.saveToken(token.text.toString()); token.clearText() }, modifier = Modifier.fillMaxWidth()) { Text(s.saveAndRefresh) }
         }
-        Section(s.widgetHeading) {
-            Text(s.widgetHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            Text(s.widgetStatusTotal(ui.totalWidgetCount), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+        if (ui.hasToken) Section(s.permHeading) {
+            Text(s.permHelp, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { actions.addWidget("mini") }, modifier = Modifier.fillMaxWidth()) { Text(s.addMiniWidget) }
-            OutlinedButton(onClick = { actions.addWidget("strip") }, modifier = Modifier.fillMaxWidth()) { Text(s.addStripWidget) }
-            OutlinedButton(onClick = { actions.addWidget("split") }, modifier = Modifier.fillMaxWidth()) { Text(s.addSplitWidget) }
-            OutlinedButton(onClick = { actions.addWidget("timeline") }, modifier = Modifier.fillMaxWidth()) { Text(s.addTimelineWidget) }
-            OutlinedButton(onClick = { actions.addWidget("list") }, modifier = Modifier.fillMaxWidth()) { Text(s.addListWidget) }
-            OutlinedButton(onClick = { actions.addWidget("large") }, modifier = Modifier.fillMaxWidth()) { Text(s.addLargeWidget) }
-            OutlinedButton(onClick = { actions.addWidget("next") }, modifier = Modifier.fillMaxWidth()) { Text(s.addNextWidget) }
-            OutlinedButton(onClick = { actions.addWidget("exams") }, modifier = Modifier.fillMaxWidth()) { Text(s.addExamsWidget) }
-            OutlinedButton(onClick = { actions.addWidget("grade_trend") }, modifier = Modifier.fillMaxWidth()) { Text(s.addGradeTrendWidget) }
-            ui.widgetPinNote?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+            OutlinedButton(
+                onClick = actions::inspectPermissions,
+                enabled = !ui.checkingPermissions,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (ui.checkingPermissions) s.permChecking else s.permCheckButton)
             }
-            TextButton(onClick = actions::openWidgetGuide, modifier = Modifier.fillMaxWidth()) { Text(s.widgetGuideButton) }
+            ui.permissionError?.let { err ->
+                Spacer(Modifier.height(6.dp))
+                Text(err, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+            }
         }
         Section(s.lateFilterHeading) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -498,24 +491,42 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
         }
         Spacer(Modifier.height(24.dp))
     }
-    if (ui.showWidgetGuide) {
+    ui.permissionReport?.let { report ->
         AlertDialog(
-            onDismissRequest = actions::dismissWidgetGuide,
-            title = { Text(s.widgetGuideTitle) },
+            onDismissRequest = actions::dismissPermissions,
+            title = { Text("${s.permHeading} (${report.siteName})", fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = {
-                Text(
-                    s.widgetGuideSteps,
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    fontSize = 14.sp,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { actions.dismissWidgetGuide(); actions.openAppSettings() }) {
-                    Text(s.openSystemSettings)
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        s.permSummaryLine(report.totalFunctions, report.readOnlyTotal),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    for (group in report.groups) {
+                        if (group.readOnlyFunctions.isEmpty()) continue
+                        Text(
+                            "${s.permGroupName(group.id)} (${group.readOnlyFunctions.size})",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        for (fn in group.readOnlyFunctions) {
+                            val used = fn in group.usedByApp
+                            Text(
+                                (if (used) "● " else "○ ") + fn,
+                                fontSize = 11.sp,
+                                color = if (used) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             },
+            confirmButton = {
+                TextButton(onClick = actions::copyPermissionsSummary) { Text(s.permCopyButton) }
+            },
             dismissButton = {
-                TextButton(onClick = actions::dismissWidgetGuide) { Text(s.gotIt) }
+                TextButton(onClick = actions::dismissPermissions) { Text(s.close) }
             },
         )
     }

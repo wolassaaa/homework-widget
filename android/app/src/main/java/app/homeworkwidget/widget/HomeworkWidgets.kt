@@ -67,12 +67,8 @@ object HomeworkWidgets {
     suspend fun updateAll(context: Context) {
         val manager = GlanceAppWidgetManager(context)
         val allWidgets = listOf(
-            HomeworkWidget(),
-            NextDueWidget(),
             StripWidget(),
             LargeListWidget(),
-            ExamsWidget(),
-            MiniCountdownWidget(),
             SplitCountdownWidget(),
             WeekTimelineWidget(),
             GradeTrendWidget(),
@@ -113,7 +109,7 @@ object HomeworkWidgets {
     }
 
     fun totalPlacedCount(context: Context): Int =
-        listOf("list", "next", "strip", "large", "exams", "mini", "split", "timeline", "grade_trend").sumOf { placedCount(context, it) }
+        listOf("strip", "large", "split", "timeline", "grade_trend").sumOf { placedCount(context, it) }
 }
 
 class WidgetPinnedReceiver : BroadcastReceiver() {

@@ -17,6 +17,15 @@ enum class GpaScale(val code: String, val aThreshold: Double) {
 
 data class GradeBand(val letter: String, val gpa: Double)
 
+data class WeightedItemImpact(
+    val record: GradeRecord,
+    val percent: Double?,
+    val weightPercent: Double,
+    val earnedPoints: Double,
+    val lostPoints: Double,
+    val deltaFromCourseAvg: Double?,
+)
+
 data class CourseGpaEstimate(
     val course: String,
     val courseName: String,
@@ -24,6 +33,9 @@ data class CourseGpaEstimate(
     val totalCount: Int,
     val gradedWeightPercent: Double,
     val remainingWeightPercent: Double,
+    val earnedPoints: Double,
+    val lostPoints: Double,
+    val neededForAPercent: Double?,
     val currentPercent: Double?,
     val projectedPercent: Double?,
     val letter: String,
@@ -31,6 +43,7 @@ data class CourseGpaEstimate(
     val optimisticGpa: Double?,
     val conservativeGpa: Double?,
     val records: List<GradeRecord>,
+    val impacts: List<WeightedItemImpact>,
 )
 
 data class GradeTrendPoint(
@@ -120,6 +133,36 @@ object GpaAnalytics {
             val gradedWeight = graded.sumOf { (it.weightPercent ?: 0.0).coerceAtLeast(0.0) }.coerceIn(0.0, 100.0)
             val remainingWeight = (100.0 - gradedWeight).coerceAtLeast(0.0)
 
+            val earnedPoints = graded.sumOf { r ->
+                val w = (r.weightPercent ?: 0.0).coerceAtLeast(0.0)
+                val p = (r.percent ?: 0.0).coerceIn(0.0, 100.0)
+                w * p / 100.0
+            }.coerceIn(0.0, 100.0)
+            val lostPoints = (gradedWeight - earnedPoints).coerceAtLeast(0.0)
+            val neededForA = if (remainingWeight > 0.0 && gradedWeight > 0.0) {
+                ((scale.aThreshold - earnedPoints) / remainingWeight * 100.0)
+            } else null
+
+            val impacts = records.map { r ->
+                val w = (r.weightPercent ?: 0.0).coerceAtLeast(0.0)
+                val p = r.percent
+                val earned = if (p != null) w * p / 100.0 else 0.0
+                val lost = if (p != null) (w - earned).coerceAtLeast(0.0) else 0.0
+                val delta = if (p != null && currentPercent != null) p - currentPercent else null
+                WeightedItemImpact(
+                    record = r,
+                    percent = p,
+                    weightPercent = w,
+                    earnedPoints = earned,
+                    lostPoints = lost,
+                    deltaFromCourseAvg = delta,
+                )
+            }.sortedWith(
+                compareByDescending<WeightedItemImpact> { it.percent != null }
+                    .thenByDescending { it.percent ?: -1.0 }
+                    .thenByDescending { it.weightPercent },
+            )
+
             val projectedPercent = when {
                 hypotheticalRemainingPercent != null && remainingWeight > 0.0 && gradedWeight > 0.0 && currentPercent != null ->
                     (currentPercent * gradedWeight + hypotheticalRemainingPercent * remainingWeight) / 100.0
@@ -141,6 +184,9 @@ object GpaAnalytics {
                 totalCount = records.size,
                 gradedWeightPercent = gradedWeight,
                 remainingWeightPercent = remainingWeight,
+                earnedPoints = earnedPoints,
+                lostPoints = lostPoints,
+                neededForAPercent = neededForA,
                 currentPercent = currentPercent,
                 projectedPercent = projectedPercent,
                 letter = baseBand?.letter ?: "—",
@@ -148,6 +194,7 @@ object GpaAnalytics {
                 optimisticGpa = optBand?.gpa,
                 conservativeGpa = conBand?.gpa,
                 records = records.sortedWith(compareBy<GradeRecord> { it.gradedAt ?: Long.MAX_VALUE }.thenBy { it.title }),
+                impacts = impacts,
             )
         }.sortedBy { it.course }
 

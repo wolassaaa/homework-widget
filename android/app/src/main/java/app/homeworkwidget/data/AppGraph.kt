@@ -9,6 +9,8 @@ import app.homeworkwidget.core.HttpPost
 import app.homeworkwidget.core.MOODLE_SITE
 import app.homeworkwidget.core.MoodleCaller
 import app.homeworkwidget.core.MoodleClient
+import app.homeworkwidget.core.MoodlePermissions
+import app.homeworkwidget.core.PermissionReport
 import app.homeworkwidget.core.RefreshResult
 import app.homeworkwidget.core.Refresher
 import app.homeworkwidget.core.Store
@@ -51,5 +53,18 @@ object AppGraph {
         HomeworkWidgets.updateAll(app)
         ReminderNotifier.checkAndNotify(app)
         return result
+    }
+
+    /** Read-only probe of core_webservice_get_site_info to inspect which functions this Moodle key can call. */
+    suspend fun inspectPermissions(context: Context): Result<PermissionReport> = runCatching {
+        val app = context.applicationContext
+        val s = store(app)
+        val token = s.getToken() ?: error("no_token")
+        val settings = s.getSettings()
+        val fixtures = if (settings.demo) demoFixtures(app) else null
+        val caller: MoodleCaller = fixtures?.let { FixtureCaller(it, now()) }
+            ?: MoodleClient(MOODLE_SITE, token, HttpPost::post, { delay(it) }, { SystemClock.elapsedRealtime() })
+        val siteInfo = caller.call("core_webservice_get_site_info")
+        MoodlePermissions.parse(siteInfo)
     }
 }
