@@ -25,9 +25,7 @@ object Collector {
     private val WEIGHT_NUMBER_REGEX = Regex("""(\d+(?:\.\d+)?)""")
 
     private fun parseWeightPercent(gradeItem: JsonElement): Double? {
-        val raw = gradeItem.field("weightraw")?.let {
-            it.str()?.toDoubleOrNull()
-        }
+        val raw = gradeItem.field("weightraw").dbl()
         val fromRaw = when {
             raw == null || raw <= 0.0 -> null
             raw <= 1.0 -> raw * 100.0
@@ -160,8 +158,12 @@ object Collector {
                 suspend { tryRead("gradereport_user_get_grade_items", mapOf("courseid" to cid, "userid" to userId)) }
             })
         } else emptyList()
-        for ((index, _) in courseIds.withIndex()) {
+        val collectedGrades = mutableListOf<GradeRecord>()
+        for ((index, courseId) in courseIds.withIndex()) {
             val body = gradeReports.getOrNull(index)?.first ?: continue
+            val courseEl = courseById[courseId]
+            val courseShort = courseEl.field("shortname").str() ?: ""
+            val courseFull = courseEl.field("fullname").str() ?: ""
             for (ug in body.field("usergrades").arr().orEmpty()) {
                 val gradeItems = ug.field("gradeitems").arr().orEmpty()
                 val categoryNames = mutableMapOf<Long, String>()
@@ -173,16 +175,42 @@ object Collector {
                     }
                 }
                 for (gi in gradeItems) {
-                    if (gi.field("itemtype").str() != "mod") continue
-                    val mod = gi.field("itemmodule").str() ?: continue
-                    val cmid = gi.field("cmid").long()
-                        ?: gi.field("iteminstance").long()?.let { cmidOfInstance["$mod:$it"] }
-                        ?: continue
-                    val rec = records["$mod:$cmid"] ?: continue
-                    parseWeightPercent(gi)?.let { rec.weightPercent = it }
+                    val itemType = gi.field("itemtype").str() ?: continue
+                    if (itemType != "mod" && itemType != "manual") continue
+                    val weight = parseWeightPercent(gi)
                     val catId = gi.field("categoryid").long()
                     val catName = catId?.let { categoryNames[it] }
-                    if (catName != null) rec.gradeCategory = catName
+                    val rawScore = gi.field("graderaw").dbl()
+                    val maxScore = gi.field("grademax").dbl()?.takeIf { it > 0.0 } ?: 100.0
+                    val gradedAt = validTimestamp(gi.field("gradedategraded"))
+                    val title = gi.field("itemname").str()?.trim().orEmpty()
+                    val giId = gi.field("id").long()
+
+                    if (itemType == "mod") {
+                        val mod = gi.field("itemmodule").str()
+                        val cmid = gi.field("cmid").long()
+                            ?: gi.field("iteminstance").long()?.let { cmidOfInstance["$mod:$it"] }
+                        val rec = if (mod != null && cmid != null) records["$mod:$cmid"] else null
+                        if (rec != null) {
+                            if (weight != null) rec.weightPercent = weight
+                            if (catName != null) rec.gradeCategory = catName
+                        }
+                    }
+
+                    if (rawScore != null || weight != null) {
+                        val gradeId = if (giId != null) "grade:$courseId:$giId" else "grade:$courseId:${collectedGrades.size}"
+                        collectedGrades += GradeRecord(
+                            id = gradeId,
+                            course = courseShort,
+                            courseName = courseFull,
+                            title = title.ifEmpty { catName ?: courseShort },
+                            category = catName,
+                            score = rawScore,
+                            maxScore = maxScore,
+                            weightPercent = weight,
+                            gradedAt = gradedAt,
+                        )
+                    }
                 }
             }
         }
@@ -197,6 +225,6 @@ object Collector {
                 gradeCategory = r.gradeCategory,
             )
         }.filterNot { it.status == "submitted" && it.dueAt != null && it.dueAt < now }
-        return Snapshot(fetchedAt = now, items = items, errors = errors)
+        return Snapshot(fetchedAt = now, items = items, errors = errors, grades = collectedGrades)
     }
 }

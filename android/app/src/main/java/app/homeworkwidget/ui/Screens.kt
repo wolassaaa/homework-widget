@@ -70,9 +70,18 @@ private fun Page(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Header(title: String, action: String, onAction: () -> Unit) {
+private fun Header(
+    title: String,
+    action: String,
+    onAction: () -> Unit,
+    secondaryAction: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
+) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        if (secondaryAction != null && onSecondaryAction != null) {
+            TextButton(onClick = onSecondaryAction) { Text(secondaryAction, fontSize = 15.sp) }
+        }
         TextButton(onClick = onAction) { Text(action, fontSize = 15.sp) }
     }
 }
@@ -91,7 +100,13 @@ private fun Note(text: String?) {
 fun ListScreen(ui: UiState, actions: ScreenActions) = Page {
     val s = ui.text
     Column(Modifier.fillMaxSize()) {
-        Header(s.appName, s.settings, actions::openSettings)
+        Header(
+            title = s.appName,
+            action = s.settings,
+            onAction = actions::openSettings,
+            secondaryAction = if (ui.hasToken) s.gradesShort else null,
+            onSecondaryAction = actions::openAnalytics,
+        )
         val fetched = ui.snapshot?.fetchedAt?.let {
             s.fetchedAt(Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M/d HH:mm")))
         }
@@ -394,6 +409,7 @@ fun SettingsScreen(ui: UiState, actions: ScreenActions) = Page {
             OutlinedButton(onClick = { actions.addWidget("large") }, modifier = Modifier.fillMaxWidth()) { Text(s.addLargeWidget) }
             OutlinedButton(onClick = { actions.addWidget("next") }, modifier = Modifier.fillMaxWidth()) { Text(s.addNextWidget) }
             OutlinedButton(onClick = { actions.addWidget("exams") }, modifier = Modifier.fillMaxWidth()) { Text(s.addExamsWidget) }
+            OutlinedButton(onClick = { actions.addWidget("grade_trend") }, modifier = Modifier.fillMaxWidth()) { Text(s.addGradeTrendWidget) }
             ui.widgetPinNote?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)

@@ -208,14 +208,44 @@
         "itemname": "Assignments"
        },
        {
+        "id": 5009,
+        "itemtype": "mod",
+        "itemmodule": "quiz",
+        "iteminstance": 1009,
+        "itemname": "SQL Quiz 1",
+        "categoryid": 50,
+        "weightraw": 10.0,
+        "weightformatted": "10.00 %",
+        "graderaw": 82.0,
+        "grademax": 100.0,
+        "gradedategraded": -2160000
+       },
+       {
+        "id": 5010,
+        "itemtype": "mod",
+        "itemmodule": "assign",
+        "iteminstance": 1010,
+        "itemname": "ER Diagram Lab",
+        "categoryid": 50,
+        "weightraw": 15.0,
+        "weightformatted": "15.00 %",
+        "graderaw": 88.0,
+        "grademax": 100.0,
+        "gradedategraded": -1296000
+       },
+       {
         "id": 5011,
         "itemtype": "mod",
         "itemmodule": "assign",
         "iteminstance": 1001,
         "cmid": 101,
+        "itemname": "Essay draft",
         "categoryid": 50,
         "weightraw": 10.0,
-        "weightformatted": "10.00 %"
+        "weightformatted": "10.00 %",
+        "graderaw": 91.0,
+        "grademax": 100.0,
+        "gradedategraded": -172800
        },
        {
         "id": 5012,
@@ -223,6 +253,7 @@
         "itemmodule": "assign",
         "iteminstance": 1002,
         "cmid": 102,
+        "itemname": "数据库作业 3",
         "categoryid": 50,
         "weightraw": 15.0,
         "weightformatted": "15.00 %"
@@ -250,11 +281,38 @@
         "itemname": "Coursework"
        },
        {
+        "id": 9008,
+        "itemtype": "mod",
+        "itemmodule": "quiz",
+        "iteminstance": 2008,
+        "itemname": "Matrix Quiz 1",
+        "categoryid": 91,
+        "weightraw": 10.0,
+        "weightformatted": "10.00 %",
+        "graderaw": 76.0,
+        "grademax": 100.0,
+        "gradedategraded": -1814400
+       },
+       {
+        "id": 9009,
+        "itemtype": "mod",
+        "itemmodule": "assign",
+        "iteminstance": 2009,
+        "itemname": "Eigenvalue HW",
+        "categoryid": 91,
+        "weightraw": 15.0,
+        "weightformatted": "15.00 %",
+        "graderaw": 84.0,
+        "grademax": 100.0,
+        "gradedategraded": -691200
+       },
+       {
         "id": 9011,
         "itemtype": "mod",
         "itemmodule": "quiz",
         "iteminstance": 2001,
         "cmid": 201,
+        "itemname": "Midterm Exam",
         "categoryid": 90,
         "weightraw": 30.0,
         "weightformatted": "30.00 %"
@@ -265,6 +323,7 @@
         "itemmodule": "workshop",
         "iteminstance": 3002,
         "cmid": 302,
+        "itemname": "Peer review",
         "categoryid": 91,
         "weightraw": 5.0,
         "weightformatted": "5.00 %"
@@ -275,6 +334,7 @@
         "itemmodule": "turnitintooltwo",
         "iteminstance": 3001,
         "cmid": 301,
+        "itemname": "Reading reflection",
         "categoryid": 91,
         "weightraw": 10.0,
         "weightformatted": "10.00 %"

@@ -17,6 +17,8 @@
     <string name="widget_split_desc">左右并排卡片，同时盯最急作业和最近考试</string>
     <string name="widget_timeline_name">作业：日程时间轴 (4×2)</string>
     <string name="widget_timeline_desc">日历方块样式，按截止日期依次排列</string>
+    <string name="widget_grade_trend_name">作业：成绩折线 &amp; 预估 GPA (4×2)</string>
+    <string name="widget_grade_trend_desc">展示已出分走势折线与 HKBU 4.0 预估绩点</string>
     <string name="preview_list_count">3</string>
     <string name="preview_list_header">项没交</string>
     <string name="preview_item_1">数据库作业 3</string>

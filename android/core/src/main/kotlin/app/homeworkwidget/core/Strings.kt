@@ -139,7 +139,7 @@ class Strings private constructor(private val lang: Lang) {
         "Names or grade categories containing these words count as exams (purple). Separate with commas.",
     )
     val saveKeywords get() = t("保存关键词", "儲存關鍵字", "Save keywords")
-    val widgetHeading get() = t("放到桌面（8 种 Material 风格）", "放到桌面（8 種 Material 風格）", "Home screen widgets (8 Material styles)")
+    val widgetHeading get() = t("放到桌面（9 种 Material 风格）", "放到桌面（9 種 Material 風格）", "Home screen widgets (9 Material styles)")
     val widgetHelp get() = t(
         "点下面的按钮，系统会弹出放置窗口。如果没有弹出：双指在桌面上捏合 → 桌面卡片 → 底部“经典小工具” → 作业。",
         "點下面的按鈕，系統會彈出放置視窗。如果沒有彈出：雙指在桌面上捏合 → 桌面卡片 → 底部「經典小工具」→ 功課。",
@@ -153,6 +153,7 @@ class Strings private constructor(private val lang: Lang) {
     val addLargeWidget get() = t("放 4×4 全览大卡片", "放 4×4 全覽大卡片", "Add 4×4 overview card")
     val addNextWidget get() = t("放 2×2 最近截止小组件", "放 2×2 最近截止小工具", "Add 2×2 due-next widget")
     val addExamsWidget get() = t("放 2×2 考试倒计时专卡", "放 2×2 考試倒數專卡", "Add 2×2 exams countdown")
+    val addGradeTrendWidget get() = t("放 4×2 成绩折线 & 预估 GPA", "放 4×2 成績折線 & 預估 GPA", "Add 4×2 grade trend & GPA")
     fun widgetStatus(listCount: Int, nextCount: Int) = t(
         "桌面状态：4×2 列表已放 $listCount 个 · 2×2 倒计时已放 $nextCount 个",
         "桌面狀態：4×2 列表已放 $listCount 個 · 2×2 倒數已放 $nextCount 個",
@@ -228,6 +229,24 @@ class Strings private constructor(private val lang: Lang) {
     val onlyThisOne get() = t("只剩这一项", "只剩這一項", "Only this one left")
     val examsHeading get() = t("近期考试", "近期考試", "Next exam")
     val timelineHeading get() = t("截止日程", "截止日程", "Deadlines")
+    val gradesNav get() = t("成绩与 GPA", "成績與 GPA", "Grades & GPA")
+    val gradesShort get() = t("成绩", "成績", "Grades")
+    val gpaEstimateTitle get() = t("预估绩点（HKBU 4.0）", "預估績點（HKBU 4.0）", "Estimated GPA (HKBU 4.0)")
+    val gpaScale85 get() = t("85 分起 A", "85 分起 A", "A ≥ 85")
+    val gpaScale90 get() = t("90 分起 A", "90 分起 A", "A ≥ 90")
+    fun gpaRange(low: String, high: String) = t("分布估算区间：$low ~ $high", "分佈估算區間：$low ~ $high", "Estimated range: $low – $high")
+    fun gpaAvgLine(avg: String, count: Int) = t("已出分 $count 项 · 加权均分 $avg", "已出分 $count 項 · 加權均分 $avg", "$count graded · weighted avg $avg")
+    val gradeTrendTitle get() = t("成绩走势折线", "成績走勢折線", "Grade trend")
+    val gradeTrendEmpty get() = t("Moodle 成绩册里还没有已出分项目", "Moodle 成績冊裡還沒有已出分項目", "No graded items in Moodle gradebook yet")
+    val whatIfTitle get() = t("期末 / 未出分假设模拟", "期末 / 未出分假設模擬", "What-if final simulator")
+    val whatIfToggle get() = t("按滑块预测剩余权重分数", "按滑桿預測剩餘權重分數", "Simulate remaining weight")
+    fun whatIfScoreLabel(pct: Int) = t("假设剩余未出分项平均拿 $pct%", "假設剩餘未出分項平均拿 $pct%", "Assume $pct% on remaining weight")
+    val courseGpaHeading get() = t("各科预估与分布", "各科預估與分佈", "Course breakdown")
+    fun courseWeightMeta(gradedPct: Int, remPct: Int) = t("已评 $gradedPct% · 剩余 $remPct%", "已評 $gradedPct% · 剩餘 $remPct%", "Graded $gradedPct% · left $remPct%")
+    val workloadTitle get() = t("未来 14 天截止负荷折线", "未來 14 天截止負荷折線", "14-day deadline load")
+    fun workloadPeak(date: String, count: Int) = t("高峰日：$date（$count 项）", "高峰日：$date（$count 項）", "Peak: $date ($count due)")
+    val workloadCalm get() = t("未来 14 天暂无截止项", "未來 14 天暫無截止項", "No deadlines in next 14 days")
+    val gradeWidgetSubtitle get() = t("走势与预估 GPA", "走勢與預估 GPA", "Trend & Est. GPA")
     val noExams get() = t("近期无考试", "近期無考試", "No upcoming exams")
     fun moreExams(n: Int) = t("还有 $n 场考试", "還有 $n 場考試", "$n more exams")
     fun summaryBreakdown(exams: Int, others: Int) = when {

@@ -7,6 +7,7 @@ import app.homeworkwidget.core.ListFilter
 interface ScreenActions {
     fun openSettings()
     fun openList()
+    fun openAnalytics() = Unit
     fun refresh()
     fun open(url: String)
     fun schoolLogin()
@@ -17,6 +18,7 @@ interface ScreenActions {
     /** Asks the launcher to place a widget: "list" (4×2), "next" (2×2), "strip" (4×1), "large" (4×4), or "exams" (2×2). */
     fun addWidget(kind: String)
     fun setLanguage(language: String) = Unit
+    fun setGpaScale(scale: String) = Unit
     fun openWidgetGuide()
     fun dismissWidgetGuide()
     fun setSearch(query: String)

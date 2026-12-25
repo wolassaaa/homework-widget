@@ -28,6 +28,8 @@ data class Settings(
     val reminderHours: List<Int> = listOf(24, 6, 1),
     /** In-app language override: "system" | "zh-Hans" | "zh-Hant" | "en". */
     val language: String = "system",
+    /** GPA grading scale: "hkbu_85" (A >= 85) | "hkbu_90" (A >= 90). */
+    val gpaScale: String = "hkbu_85",
 )
 
 /** What the last refresh found: "no_token" | "ok" | "token_invalid" | "stale". Widgets read this, not the network. */

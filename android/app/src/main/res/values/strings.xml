@@ -17,6 +17,8 @@
     <string name="widget_split_desc">Side-by-side cards for nearest homework and next exam</string>
     <string name="widget_timeline_name">Homework: schedule timeline (4×2)</string>
     <string name="widget_timeline_desc">Calendar-style date chips with upcoming deadlines</string>
+    <string name="widget_grade_trend_name">Homework: grade trend &amp; GPA (4×2)</string>
+    <string name="widget_grade_trend_desc">Grade trend line chart with estimated HKBU 4.0 GPA</string>
     <string name="preview_list_count">3</string>
     <string name="preview_list_header">to hand in</string>
     <string name="preview_item_1">Database Assignment 3</string>

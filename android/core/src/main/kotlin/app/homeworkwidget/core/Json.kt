@@ -20,3 +20,7 @@ internal fun JsonElement?.str(): String? = (this as? JsonPrimitive)?.takeIf { it
 internal fun JsonElement?.long(): Long? = (this as? JsonPrimitive)?.takeUnless { it is JsonNull }?.let { p ->
     p.longOrNull ?: p.doubleOrNull?.toLong() ?: p.content.toLongOrNull()
 }
+
+internal fun JsonElement?.dbl(): Double? = (this as? JsonPrimitive)?.takeUnless { it is JsonNull }?.let { p ->
+    p.doubleOrNull ?: p.content.toDoubleOrNull()
+}

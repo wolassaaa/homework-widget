@@ -21,4 +21,25 @@ data class Item(
 )
 
 @Serializable
-data class Snapshot(val fetchedAt: Long, val items: List<Item>, val errors: List<String> = emptyList())
+data class GradeRecord(
+    val id: String,
+    val course: String,
+    val courseName: String,
+    val title: String,
+    val category: String? = null,
+    val score: Double? = null,
+    val maxScore: Double = 100.0,
+    val weightPercent: Double? = null,
+    val gradedAt: Long? = null,
+) {
+    val percent: Double?
+        get() = if (score != null && maxScore > 0.0) (score / maxScore * 100.0).coerceIn(0.0, 100.0) else null
+}
+
+@Serializable
+data class Snapshot(
+    val fetchedAt: Long,
+    val items: List<Item>,
+    val errors: List<String> = emptyList(),
+    val grades: List<GradeRecord> = emptyList(),
+)

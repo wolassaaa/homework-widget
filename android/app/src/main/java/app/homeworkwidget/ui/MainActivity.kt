@@ -42,6 +42,7 @@ import app.homeworkwidget.data.AppGraph
 import app.homeworkwidget.data.RefreshWorker
 import app.homeworkwidget.data.ReminderNotifier
 import app.homeworkwidget.widget.ExamsWidgetReceiver
+import app.homeworkwidget.widget.GradeTrendWidgetReceiver
 import app.homeworkwidget.widget.HomeworkWidgetReceiver
 import app.homeworkwidget.widget.HomeworkWidgets
 import app.homeworkwidget.widget.LargeListWidgetReceiver
@@ -97,7 +98,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         RefreshWorker.schedule(this)
         reload()
-        screen = if (!ui.hasToken || intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_SETTINGS) SCREEN_SETTINGS else SCREEN_LIST
+        screen = when {
+            !ui.hasToken -> SCREEN_SETTINGS
+            intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_SETTINGS -> SCREEN_SETTINGS
+            intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_ANALYTICS -> SCREEN_ANALYTICS
+            else -> SCREEN_LIST
+        }
         handleWidgetItemIntent(intent)
         handleCallback(intent)
         if (ui.hasToken) refresh()
@@ -106,6 +112,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme) {
                 when (screen) {
                     SCREEN_SETTINGS -> SettingsScreen(ui, Actions())
+                    SCREEN_ANALYTICS -> AnalyticsScreen(ui, Actions())
                     else -> ListScreen(ui, Actions())
                 }
             }
@@ -114,10 +121,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getStringExtra(EXTRA_SCREEN) == SCREEN_SETTINGS) {
-            screen = SCREEN_SETTINGS
-        } else {
-            handleWidgetItemIntent(intent)
+        when (intent.getStringExtra(EXTRA_SCREEN)) {
+            SCREEN_SETTINGS -> screen = SCREEN_SETTINGS
+            SCREEN_ANALYTICS -> screen = if (ui.hasToken) SCREEN_ANALYTICS else SCREEN_SETTINGS
+            else -> handleWidgetItemIntent(intent)
         }
         handleCallback(intent)
     }
@@ -191,6 +198,7 @@ class MainActivity : ComponentActivity() {
     inner class Actions : ScreenActions {
         override fun openSettings() { screen = SCREEN_SETTINGS; reload(null) }
         override fun openList() { screen = SCREEN_LIST; reload(null) }
+        override fun openAnalytics() { screen = SCREEN_ANALYTICS; reload(null) }
         override fun refresh() = this@MainActivity.refresh()
 
         override fun open(url: String) {
@@ -236,6 +244,7 @@ class MainActivity : ComponentActivity() {
                 "mini" -> MiniCountdownWidgetReceiver::class.java to 6
                 "split" -> SplitCountdownWidgetReceiver::class.java to 7
                 "timeline" -> WeekTimelineWidgetReceiver::class.java to 8
+                "grade_trend" -> GradeTrendWidgetReceiver::class.java to 9
                 else -> HomeworkWidgetReceiver::class.java to 1
             }
             val callback = PendingIntent.getBroadcast(
@@ -255,6 +264,13 @@ class MainActivity : ComponentActivity() {
         override fun setLanguage(language: String) {
             val store = AppGraph.store(this@MainActivity)
             store.saveSettings(store.getSettings().copy(language = language))
+            reload(null)
+            lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
+        }
+
+        override fun setGpaScale(scale: String) {
+            val store = AppGraph.store(this@MainActivity)
+            store.saveSettings(store.getSettings().copy(gpaScale = scale))
             reload(null)
             lifecycleScope.launch { HomeworkWidgets.updateAll(this@MainActivity) }
         }
@@ -338,6 +354,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_SCREEN = "screen"
         const val EXTRA_ITEM_ID = "item_id"
         const val SCREEN_LIST = "list"
+        const val SCREEN_ANALYTICS = "analytics"
         const val SCREEN_SETTINGS = "settings"
 
         private val lightScheme = lightColorScheme(

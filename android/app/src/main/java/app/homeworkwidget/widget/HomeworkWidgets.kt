@@ -75,6 +75,7 @@ object HomeworkWidgets {
             MiniCountdownWidget(),
             SplitCountdownWidget(),
             WeekTimelineWidget(),
+            GradeTrendWidget(),
         )
         for (widget in allWidgets) {
             for (id in manager.getGlanceIds(widget.javaClass)) {
@@ -103,6 +104,7 @@ object HomeworkWidgets {
             "mini" -> MiniCountdownWidgetReceiver::class.java
             "split" -> SplitCountdownWidgetReceiver::class.java
             "timeline" -> WeekTimelineWidgetReceiver::class.java
+            "grade_trend" -> GradeTrendWidgetReceiver::class.java
             else -> HomeworkWidgetReceiver::class.java
         }
         return runCatching {
@@ -111,7 +113,7 @@ object HomeworkWidgets {
     }
 
     fun totalPlacedCount(context: Context): Int =
-        listOf("list", "next", "strip", "large", "exams", "mini", "split", "timeline").sumOf { placedCount(context, it) }
+        listOf("list", "next", "strip", "large", "exams", "mini", "split", "timeline", "grade_trend").sumOf { placedCount(context, it) }
 }
 
 class WidgetPinnedReceiver : BroadcastReceiver() {
